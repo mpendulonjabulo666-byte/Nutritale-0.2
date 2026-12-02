@@ -25,24 +25,33 @@ export const recipes: MockRecipe[] = [
 export interface MockPantryItem {
   id: string;
   name: string;
+  category: string;
+  /** Empty = counted by piece. "g" and "L" print without a space; anything else is pluralised. */
+  unit: string;
+  qty: number;
+  /** Amount one tap on plus or minus changes. */
+  step: number;
   /** Days until expiry; undefined = no date. */
   expiresInDays?: number;
 }
 
-/** 12 items, two of them to use soon (prototype Home: "12 items · 2 to use soon"). */
+/**
+ * 12 items, two of them to use soon (prototype Home: "12 items · 2 to use soon").
+ * Names, categories, units and days come from design/prototype/Pantry.dc.html. NOT verified data.
+ */
 export const pantry: MockPantryItem[] = [
-  { id: 'milk', name: 'Milk', expiresInDays: 2 },
-  { id: 'spinach', name: 'Spinach', expiresInDays: 3 },
-  { id: 'rolled-oats', name: 'Rolled oats' },
-  { id: 'chickpeas', name: 'Chickpeas' },
-  { id: 'onion', name: 'Onion', expiresInDays: 14 },
-  { id: 'tomatoes', name: 'Tomatoes', expiresInDays: 6 },
-  { id: 'rice', name: 'Rice' },
-  { id: 'eggs', name: 'Eggs', expiresInDays: 12 },
-  { id: 'maize-meal', name: 'Maize meal' },
-  { id: 'sugar-beans', name: 'Sugar beans' },
-  { id: 'garlic', name: 'Garlic', expiresInDays: 20 },
-  { id: 'butter', name: 'Butter', expiresInDays: 30 },
+  { id: 'spinach', name: 'Spinach', category: 'Produce', unit: 'bunch', qty: 1, step: 1, expiresInDays: 3 },
+  { id: 'onion', name: 'Onions', category: 'Produce', unit: '', qty: 4, step: 1, expiresInDays: 14 },
+  { id: 'carrot', name: 'Carrots', category: 'Produce', unit: '', qty: 6, step: 1, expiresInDays: 10 },
+  { id: 'pepper', name: 'Red pepper', category: 'Produce', unit: '', qty: 1, step: 1, expiresInDays: 6 },
+  { id: 'milk', name: 'Milk', category: 'Dairy and eggs', unit: 'L', qty: 1, step: 1, expiresInDays: 2 },
+  { id: 'eggs', name: 'Eggs', category: 'Dairy and eggs', unit: '', qty: 6, step: 1, expiresInDays: 12 },
+  { id: 'oats', name: 'Rolled oats', category: 'Grains', unit: 'g', qty: 500, step: 100 },
+  { id: 'beans', name: 'Baked beans', category: 'Tins', unit: 'tin', qty: 2, step: 1 },
+  { id: 'tomato', name: 'Chopped tomatoes', category: 'Tins', unit: 'tin', qty: 1, step: 1 },
+  { id: 'chickpea', name: 'Chickpeas', category: 'Tins', unit: 'tin', qty: 1, step: 1 },
+  { id: 'curry', name: 'Curry powder', category: 'Spices and more', unit: 'jar', qty: 1, step: 1 },
+  { id: 'honey', name: 'Honey', category: 'Spices and more', unit: 'jar', qty: 1, step: 1 },
 ];
 
 /** Items that expire within this many days count as "use soon". */

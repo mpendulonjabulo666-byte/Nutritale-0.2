@@ -58,3 +58,11 @@ export function LeafIcon({ size = 44, color = colors.sageDeep, strokeWidth = 1.6
     </Svg>
   );
 }
+
+export function PlusIcon({ size = 20, color = colors.white, strokeWidth = 2.4 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path {...stroke(color, strokeWidth)} d="M12 5v14M5 12h14" />
+    </Svg>
+  );
+}
