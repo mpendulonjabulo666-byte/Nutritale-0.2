@@ -21,6 +21,23 @@ function appWithFailingRoutes(logError = vi.fn()) {
   });
 }
 
+describe('TRUST_PROXY (finding S1)', () => {
+  const hit = (app: ReturnType<typeof createApp>, ip: string) => request(app).get('/health').set('X-Forwarded-For', ip);
+
+  it('ignores X-Forwarded-For by default: two "different" callers share one limit', async () => {
+    const app = createApp({ ...config, RATE_LIMIT_MAX: 1 }, { logError: () => {} });
+    expect((await hit(app, '203.0.113.1')).status).toBe(200);
+    expect((await hit(app, '203.0.113.2')).status).toBe(429);
+  });
+
+  it('with one trusted hop, callers behind the proxy get separate limits', async () => {
+    const app = createApp({ ...config, RATE_LIMIT_MAX: 1, TRUST_PROXY: 1 }, { logError: () => {} });
+    expect((await hit(app, '203.0.113.1')).status).toBe(200);
+    expect((await hit(app, '203.0.113.2')).status).toBe(200);
+    expect((await hit(app, '203.0.113.1')).status).toBe(429);
+  });
+});
+
 describe('GET /health', () => {
   it('returns 200 and status ok', async () => {
     const res = await request(createApp(config)).get('/health');

@@ -23,7 +23,8 @@ export type AppConfig = Pick<
   | 'CATALOGUE_RATE_LIMIT_MAX'
   | 'JSON_BODY_LIMIT'
   | 'JWT_SECRET'
->;
+> &
+  Partial<Pick<Env, 'TRUST_PROXY'>>;
 
 export interface AppOptions {
   /** Storage. Defaults to fresh in-memory repositories (tests). `server.ts` always passes them. */
@@ -44,6 +45,8 @@ export function createApp(config: AppConfig, options: AppOptions = {}): Express 
 
   const app = express();
   app.disable('x-powered-by');
+  // Exact hop count for the host, never `true` (finding S1). 0 keeps today's behaviour: trust no proxy.
+  if (config.TRUST_PROXY) app.set('trust proxy', config.TRUST_PROXY);
   app.use(requestId);
   app.use(helmet());
   app.use(

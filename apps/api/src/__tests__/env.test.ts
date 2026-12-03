@@ -50,4 +50,12 @@ describe('loadEnv', () => {
     const env = loadEnv({ STORAGE: 'memory', JWT_SECRET });
     expect(env.AUTH_RATE_LIMIT_MAX).toBeLessThan(env.RATE_LIMIT_MAX);
   });
+
+  it('trusts no proxy by default and accepts only a small whole number of hops', () => {
+    expect(loadEnv({ STORAGE: 'memory', JWT_SECRET }).TRUST_PROXY).toBe(0);
+    expect(loadEnv({ STORAGE: 'memory', JWT_SECRET, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    for (const bad of ['true', '-1', '1.5', '99']) {
+      expect(() => loadEnv({ STORAGE: 'memory', JWT_SECRET, TRUST_PROXY: bad })).toThrow(/TRUST_PROXY/);
+    }
+  });
 });

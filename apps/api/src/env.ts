@@ -40,6 +40,11 @@ export const envSchema = z
     CATALOGUE_RATE_LIMIT_WINDOW_MS: positiveInt.default(60 * 1000),
     CATALOGUE_RATE_LIMIT_MAX: positiveInt.default(60),
     JSON_BODY_LIMIT: z.string().default('100kb'),
+    /**
+     * Number of reverse proxies in front of the API (finding S1). 0 (default) trusts none, so a
+     * client-sent X-Forwarded-For is ignored. Set the exact hop count for the chosen host. Never `true`.
+     */
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE === 'mongo') {

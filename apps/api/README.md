@@ -117,6 +117,6 @@ npx newman run docs/postman/01-authentication.postman_collection.json -e docs/po
 
 - Account recovery (reset link), email verification, audit log, roles.
 - MongoDB schema validation (`$jsonSchema`) on the collections.
-- `trust proxy` for the host (finding S1 in `SECURITY_AUDIT.md`).
+- Choosing the real `TRUST_PROXY` hop count for the host (finding S1 in `SECURITY_AUDIT.md`). The setting exists and defaults to 0; the right number depends on the host and is UNKNOWN until one is chosen.
 - Server-side catalogue search (decision D10, OPEN); the API uses the package's in-memory seed.
 - Production bundle and deployment.
