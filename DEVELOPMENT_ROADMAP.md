@@ -25,7 +25,7 @@ Working rules for every phase:
 | D8 | Open Food Facts terms: attribution and share-alike duties | OPEN. Read their terms of use. |
 | D9 | Web framework details and package manager | OPEN. Mobile stack proposed in `docs/DESIGN_BRIEF.md` section 6.3 (Expo SDK 58, Reanimated 4, React Native Reusables + NativeWind). |
 | D10 | Server-side search engine for the catalogue (Atlas Search or an alias collection) | OPEN |
-| D12 | First launch markets (the app is international) | **Decided 22 Nov 2026:** 1 South Africa, 2 United Kingdom, 3 United States. Country settings live in `packages/markets` so that adding a country is data only. |
+| D12 | First launch markets (the app is international) | **Decided 22 Nov 2026:** 1 South Africa, 2 United Kingdom, 3 United States. Country settings live in `packages/markets`. Country data (ingredient names, allergens, currency, units) is per market, so a new country is data, not a rebuild. |
 | D13 | Web payment provider for foreign currencies | OPEN. PayFast stays for ZAR. Shortlist to contact, in the company's name: FastSpring, 2Checkout (Verifone), Paddle, Peach Payments, Dodo Payments. Facts gathered so far are in `docs/research/paddle_verification.md`; facts about the others came from another chat and are UNVERIFIED. Choose only after written answers from the providers. |
 | D11 | Photo source and licences for launch | OPEN. The four legacy photos in the prototype have no licence on record. |
 
