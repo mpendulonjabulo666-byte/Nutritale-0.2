@@ -68,3 +68,16 @@ Load only these. Extra skills cost tokens on every job.
 | Tester | `engineering:testing-strategy`, `design:accessibility-review` |
 
 The Swift skills are for native iPhone apps. NutriTale is Expo and React Native, so they do not apply.
+
+### Skill files in this repo (added 6 Dec 2026)
+
+The skills above depend on what is installed on a PC, and a sub-agent cannot call them at all (its tool list has no Skill tool). So 14 skill files from the owner's forked repos are kept in `.claude/skills/`, and each agent definition names the file to Read. Which agent reads which, what each costs, and what was left out: `docs/SKILLS_MAP.md`. Sources and licences: `THIRD_PARTY_NOTICES.md`.
+
+| Agent | Reads (repo files) |
+|---|---|
+| Scouts | none |
+| Builder | `react-native-patterns`, `accessibility` |
+| Code checker | `silent-failure-hunter`; on `apps/api/` changes also `counterevidence` and up to two API modules |
+| Tester | `click-path-audit`, `accessibility` |
+
+`apps/mobile` has no test runner (no Jest, no Testing Library), so the tester writes UNABLE for mobile page tests until the owner decides to add one.
