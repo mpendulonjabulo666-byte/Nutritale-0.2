@@ -47,10 +47,12 @@ The 16 collections in `docs/MASTER_PROMPT.md` stay. New ones are marked **NEW**.
 | `data_sources` **NEW** | V1 | One entry per source in section 6: licence, terms link, date the terms were read, caching rule, attribution text, status | Every record points here with `sourceId`. Switching a source off is one change. |
 | `ingredients` | V1 | What the user searches and adds (the `Ingredient` type): names per locale, category, aliases, substitutes, hand-reviewed allergen tags | Provenance fields (section 5). `food_catalogue` vs `ingredients`: the master prompt lists both and does not say how they differ. UNKNOWN. Proposal: `ingredients` is the V1 search catalogue, and packaged products go to their own V2 collections below. CONFIRM? |
 | `nutrition_facts` **NEW** | V1 | Nutrients per ingredient, per source, per market. One ingredient can have rows from several sources. | Shown as "Estimated" plus the source name. A USDA row is US data and is flagged as not South African. |
-| `recipes` | V1 | Own library, with ingredient ids, quantities, numbered steps, diets, allergens, photo reference | Provenance fields. Shown in the app only when `verified` is true (CONFIRM?). |
+| `recipes` | V1 | Own library, with ingredient ids, quantities, numbered steps, diets, allergens, required and optional equipment ids (section 4a), photo reference | Provenance fields. Shown in the app only when `verified` is true (CONFIRM?). |
 | `recipe_candidates` **NEW** | V1, optional | Raw imports from open recipe collections, waiting for review. Never shown in the app. | Provenance fields. Leaves this collection only by a person rewriting and reviewing. |
 | `pantry_items`, `saved_recipes`, `shopping_lists`, `shopping_list_items` | V1 | Per-user data. Ownership checked on every read and write. | n/a |
-| `assets` **NEW** | V1 | Photo metadata: owner, licence, credit, permission note (D11) | No photo ships without a licence or a written permission on record. |
+| `assets` **NEW** | V1 | Photo metadata: owner, licence, credit, permission note (D11). Covers recipe photos and equipment photos. | No photo ships without a licence or a written permission on record. |
+| `equipment` **NEW** | V1 or V2 (CONFIRM?) | Kitchen items: names per locale, category, photo reference (section 4a) | Provenance fields. Photo through `assets`. |
+| `user_equipment` **NEW** | V1 or V2 (CONFIRM?) | The equipment each user says they have | Per-user. Ownership checked on every read and write. |
 | `audit_logs` | V1 | Security events | n/a |
 | `meal_plans`, `food_chats`, `food_chat_messages`, `subscriptions`, `notifications` | Later | Planner, chat, billing, reminders (D2 puts them outside V1) | Not designed here. |
 | `products_off` **NEW** | V2 | Open Food Facts products by barcode | Separate collection, ODbL, attribution shown. Droppable in one step. |
@@ -58,6 +60,19 @@ The 16 collections in `docs/MASTER_PROMPT.md` stay. New ones are marked **NEW**.
 | `stores` | V2 | Verified shops only, wording "likely stocked", never "in stock" | Map provider and licence per D5 (OPEN). |
 
 Country settings stay in `packages/markets` as code, not in the database.
+
+## 4a. Kitchen step: "what's in your kitchen" (added 6 Dec 2026, owner's voice call)
+
+**The owner's flow:** the person first picks the equipment they have in their kitchen. Then the app asks "What do you want to cook?". Then it shows what they can make, what they have and what is missing. It builds on the pantry and the "have / missing" list on the recipe page (`docs/PAGES_V1.md`, page 7).
+
+**What the database needs for it**
+
+1. **An `equipment` list.** Suggested starting list of about 20 common items, for the owner to change: pot, saucepan, frying pan, baking tray, oven, hob, microwave, kettle, air fryer, pressure cooker, rice cooker, blender, mixing bowl, chopping board, knife, grater, whisk, wooden spoon, colander, rolling pin. A short list means every photo can be checked.
+2. **Equipment tags on every recipe**, split into required and optional. The open recipe pool has none, so they are added by hand during the rewrite and reviewed. Whether the legacy recipes have any: UNKNOWN.
+3. **A photo for every item.** Owner decision, 6 Dec 2026: real, premium-looking photos, not simple icons. Every photo needs a record in `assets` before it ships (D11). Options: the owner's own photos (safest); Unsplash with the photographer credited; Wikimedia Commons, whose licence differs per file. What was read about Unsplash and Pexels came from one third-party blog (UNVERIFIED), so read each provider's own terms first.
+4. **A matching rule.** A recipe counts as cookable when the user has all its required equipment. Missing required equipment is shown as missing, never hidden. Missing optional equipment shows as a note.
+
+**V1 or V2: CONFIRM?** The first V1 scope (D2) is accounts, catalogue and search, pantry, recipes and shopping list, and the roadmap says not to start deferred modules. This step is new scope, so placing it in V1 is the owner's decision. The collections above are cheap to create now either way.
 
 ## 5. Fields every imported or hand-made record carries
 
@@ -100,6 +115,7 @@ Page copies read in the planning sessions were dated between 22 Oct and 5 Dec 20
 4. Apply the healthy-only rule from the legacy app (Phase 3).
 5. Record `sourceRef` as repository and commit, and keep `verified: false` until a person has reviewed it.
 6. Say in the app that recipes are adapted from open collections. Keep the AI disclosure for any AI-assisted rewrite.
+7. **Photos from these repositories** (owner asked on 6 Dec 2026 whether they can be extracted). There are about 235 distinct image files across the three repositories (counted by content, 6 Dec 2026), not the sum of each repository's count, because the repositories overlap. The READMEs say contributors waive ownership of images, but where each picture came from is UNKNOWN. Extract only pictures whose origin has been traced, give each an `assets` record, and leave out any whose origin is unclear. How much checking is enough is the owner's call.
 
 ## 7. Build order (database first)
 
@@ -113,6 +129,7 @@ Each step names its finish line. A step is DONE only when its tests ran and pass
 | DB-4 | Seed script loads the catalogue into the test database. The API reads the catalogue from it (decision D10 decides the search method). | Postman collection 4 passes | NOT STARTED |
 | DB-5 | Nutrition: USDA Foundation and SR Legacy, matched to ingredient ids | Every shown nutrient has a source and says "Estimated". Atlas storage checked first. | NEEDS YOUR YES (data.gov key in `.env`, never in git) |
 | DB-6 | Recipes: count the legacy library, port it, then the optional open-pool route into `recipe_candidates` | Each published recipe has full steps, allergens and `verified: true` | NOT STARTED |
+| DB-6b | Kitchen step data: the `equipment` list, equipment tags on recipes, one `assets` record per photo, and any traced recipe photos from the open repositories (section 6, rule 7) | No photo without a licence or permission on record. Every published recipe has its equipment tags. | CONFIRM? (V1 or V2). Needs the owner's photos or a provider choice. |
 | DB-7 | SAFOODS nutrition | Written terms from the MRC | WAITING |
 | DB-8 | CoFID for the GB market | GB launch | Later |
 | DB-9 | V2: Open Food Facts in `products_off` | D8 closed; a legal read | Later |
@@ -130,12 +147,15 @@ Each step names its finish line. A step is DONE only when its tests ran and pass
 7. Say whose photos launch with the app (D11).
 8. Confirm the meaning of `food_catalogue` against `ingredients`, the trust scale, and whether unverified recipes may show.
 9. Say yes before any write to Atlas (DB-3, DB-5).
+10. Decide whether the kitchen step is V1 or V2, and change or approve the starting equipment list (section 4a).
+11. Say whose photos are used for equipment and recipes, and how much checking a recipe photo needs before it is used.
 
 ## 9. Conflicts found in the existing plan documents (6 Dec 2026)
 
 1. The `README.md` Jerry task uses job numbers **J05** and **J06**. `docs/AGENT_JOBS_V1.md` already gives J05 to the Designer (missing states) and J06 to the Builder (mobile screens). Two different jobs share each number. Not changed here, because agents may already be working under those labels. The owner picks new numbers.
 2. `DEVELOPMENT_ROADMAP.md` Phase 2 lists the catalogue schema and imports after accounts and security. This file moves them first. The roadmap now points here.
 3. Barcode scanning is outside V1 (D2). The Jerry task only collects sample barcodes to test a source, which does not conflict if kept to that.
+4. The kitchen step (section 4a) is in neither `docs/PAGES_V1.md` nor D2. If it goes into V1, the page list and the scope decision need the owner's update.
 
 ## 10. Not checked
 
@@ -143,5 +163,7 @@ Each step names its finish line. A step is DONE only when its tests ran and pass
 - Open Food Facts full terms, NutriGraphAPI legal terms, TheMealDB and Edamam terms.
 - Counts of foods or products in USDA, CoFID, Open Food Facts and NutriGraphAPI.
 - South African coverage in Open Food Facts, NutriGraphAPI, OpenStreetMap and Overture.
-- Who owns each image in the open recipe repositories.
+- Who owns each image in the open recipe repositories, (235 counts distinct files by content, so the same picture saved twice in different sizes would count twice).
+- Unsplash, Pexels and Wikimedia Commons terms, read from their own pages. Only a third-party blog was read.
+- Whether the legacy recipes carry any equipment information.
 - Whether a lawyer's read is needed before using a public-domain pool in a paid app. This file is not legal advice.
