@@ -193,6 +193,49 @@ bash scripts/security-check.sh, 6 Dec 2026, Node v22.23.5, OpenSSL 3.5.9
   docs/database-first-plan (1d4851d) FAILED 0, UNABLE 1 (no node_modules in that worktree: typecheck and tests not run), CONFIRM? 1 (5)
 ```
 
+### 3.5 Evidence: S12 fix, a second scanner and newman again, 6 Dec 2026 (late evening)
+
+**S12 fix, commit `f02e062`.** Run in this session on `fix/security-v1a`:
+
+```
+npm run typecheck --workspace apps/api          exit 0
+vitest src/__tests__/server-error-log.test.ts   Tests  7 passed (7)
+vitest (whole API suite)                        Test Files  8 passed (8)   Tests  136 passed | 4 skipped (140)   (129 before, +7 new)
+bash scripts/security-check.sh (before the stack-cut edit)  FAILED 0, UNABLE 1 (lint stub), CONFIRM? 1 (npm audit whole repo: 8)
+```
+
+Mutation checks (the fix was broken on purpose, the file restored and compared by SHA-256 each time):
+
+```
+old console.error(err) put back as the default sink    1 failed | 5 passed (6)
+the message added back into the summary                3 failed | 3 passed (6)
+the request id not passed to the logger                2 failed | 4 passed (6)
+the stack cut after the message removed                1 failed | 6 passed (7)
+```
+
+**newman against a real server (fresh server per collection, `STORAGE=memory`):**
+
+```
+01-authentication       assertions 146, failed 0
+02-user-management      assertions 156, failed 0   (default general rate limit)
+04-ingredient-matching  assertions  82, failed 0   (default catalogue rate limit)
+server_error lines in the server logs: none (no 5xx happened)
+```
+
+First attempt with the limits raised to 100000: 02 and 04 each had one failure, "rate limit reached within N requests". That was my setup (the test needs the limiter to fire), not the API. Re-run with default limits: 0 failed.
+
+**semgrep 1.188.0** (the owner's fork `semgrep` is identical to upstream; rules from the `semgrep-rules` repository cloned from git, internet and telemetry off), rule sets `javascript` and `typescript`, on `apps` and `packages` of `fix/security-v1a` at `4ec8eab`. A planted file was scanned first: 6 findings (reflected XSS, `eval` of input, hardcoded JWT secret and others); it did **not** flag a planted command-injection line, so semgrep is a second opinion here, not proof.
+
+```
+113 files scanned, 37 findings, 1 parse error
+apps/api/src outside __tests__: 0 findings
+apps/api tests: 7 (one WARNING: security-matrix.test.ts:60 unsafe-dynamic-method, `request(app)[route.method]` with a fixed list of methods)
+apps/mobile 23, apps/web 7: INFO style notes (react-props-spreading, jsx-not-internationalized, missing-template-string-indicator)
+parse error: packages/catalogue-search/src/index.ts:4  `export type * from './types'` (newer syntax), so that file is only partly scanned
+```
+
+**Not run:** `gitleaks`, `osv-scanner`, `grype`, `nuclei` (UNABLE: this machine cannot download the programs, their Go libraries or their vulnerability databases), `zizmor` and `checkov` (nothing to scan: no `.github/workflows`, no Dockerfile or Terraform). Details in `docs/SKILLS_MAP.md` on branch `feat/agent-skills`.
+
 ## 4. Postman test matrix
 Ten collections, each protected endpoint run through the twelve cases below. Fill the table with PASS, FAIL or NOT RUN and the evidence (request name and the response line).
 
@@ -239,7 +282,7 @@ Cases for every protected endpoint:
 | S9 | Medium | No trace of failed logins, refresh-token reuse or account deletion. | `apps/api/src/routes` | PARTLY, 6 Dec 2026: JSON lines on stderr only. A stored audit log needs a collection (an Atlas write, owner's yes) | Events: yes (3.3) |
 | S10 | Low (build tooling) | `npm audit` 6 Dec 2026: 8 vulnerabilities (1 low, 6 moderate, 1 critical), all in `expo`, `eslint`, `shadcn` trees; 0 in `apps/api`. The critical one (cross-spawn) is described as a Windows problem. `npm audit fix --dry-run` says a fix is available. Not applied: it changes the Expo tree and the phone build cannot be tested here. | root `package-lock.json` | No | No |
 | S11 | Medium (before deployment) | Hosting and the Atlas network list pull in different directions. Render page copy dated 5 Dec 2026: 'Your service might use *any* IP address within its associated ranges'; ranges are shared by all services in a region; static addresses only with dedicated IPs. Atlas free-cluster page copy dated 5 Dec 2026: no private endpoints, no network peering, no database auditing, minimum TLS version cannot be set, backups only as a private preview. So an Atlas allow-list that names only the API's IP cannot be kept on Render's free instance, and an allow-everyone entry would leave strong credentials as the only gate. Owner decision, see `docs/SECURITY_PLAN_V1.md`. | Atlas network access, host choice (D14) | No | No |
-| S12 | Low | The 5xx error handler logs the whole error object with `console.error(err)`: message and stack. Library errors can carry values (a MongoDB duplicate-key message names the key value). Clients never see it; the response body is generic. The email duplicate-key is already turned into a 409 (`storage/mongo.ts:58`), so the known path does not leak. Other paths are UNVERIFIED because the Mongo code has never run against a database (UNABLE, section 6). Found by the code-checker agent, 6 Dec 2026. Proposed fix, **CONFIRM?** because it makes 5xx harder to debug: log the error name, its code, the request id and the stack frames, not the message line. | `apps/api/src/errors.ts:46` | No | No |
+| S12 | Low | The 5xx error handler logs the whole error object with `console.error(err)`: message and stack. Library errors can carry values (a MongoDB duplicate-key message names the key value). Clients never see it; the response body is generic. The email duplicate-key is already turned into a 409 (`storage/mongo.ts:58`), so the known path does not leak. Other paths are UNVERIFIED because the Mongo code has never run against a database (UNABLE, section 6). Found by the code-checker agent, 6 Dec 2026. Fix made 6 Dec 2026 (late evening) after the owner said "yes continue with what you needed permission on" (read as covering this item; it is one local commit and easy to revert): the default 5xx log is now one JSON line with the error name, its code, the request id and up to 8 stack frames, and no message. The stack is cut after the message first, because a message with a line break could otherwise pass user text as a "frame" (found while reading the first version of the fix). `logError` still gets the original error and now also `{ requestId }`. Evidence in 3.5. Not merged. Debugging cost: a 5xx now needs the request id and the stack frames to find the cause; the message is gone from the log. | `apps/api/src/errors.ts` (`describeServerError`) | Yes, commit `f02e062` on `fix/security-v1a`, not pushed | Yes, see 3.5 |
 
 ## 6. What was NOT checked
 (the audit must list this at the end)
