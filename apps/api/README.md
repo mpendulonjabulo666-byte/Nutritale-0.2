@@ -72,6 +72,19 @@ library messages. Every response has an `X-Request-Id` header (always generated 
 - Rate limits per IP: global, a tighter shared limit for register, login and refresh, and one for
   the catalogue. 429 answers in the JSON error shape. The counters are in process memory: with
   more than one instance each counts separately.
+- Limits per account (added 6 Dec 2026): login allows 10 attempts per email per 15 minutes
+  (capitalisation ignored, unknown emails counted too, so a 429 does not reveal whether an account
+  exists; a correct password clears the count). `DELETE /me` allows 5 password attempts per user
+  per 15 minutes. The check and the count happen before any await, so parallel guesses cannot all
+  slip through. Trade-off on purpose: someone who knows an email can block that account's logins
+  for up to 15 minutes. The 429 carries `Retry-After`. Same in-process caveat as above.
+- Every response has `Cache-Control: no-store` and no ETag (token and profile responses must not be
+  kept by a browser, proxy or CDN). A route that is safe to cache sets its own header.
+- Security events, one JSON line each on stderr: `login_failed`, `login_blocked`,
+  `refresh_reuse_detected`, `delete_password_failed`, `delete_blocked`, `account_deleted`. They carry
+  the request id and an internal user id, or for login a keyed 12-character hash of the email
+  (HMAC with `JWT_SECRET`). Never the email, a password, a token or an IP address (the host's
+  request log has the IP; the request id links the two). Not stored in a database yet.
 - Routes never take a user id: the id always comes from the verified token.
 - Register returns 409 `email_taken` for an existing email. That tells a caller the email has an
   account; closing it needs email verification (not built yet). The auth rate limit slows probing.
@@ -115,7 +128,8 @@ npx newman run docs/postman/01-authentication.postman_collection.json -e docs/po
 
 ## NOT done
 
-- Account recovery (reset link), email verification, audit log, roles.
+- Account recovery (reset link), email verification, a stored audit log (security events are only
+  written to stderr), roles.
 - MongoDB schema validation (`$jsonSchema`) on the collections.
 - Choosing the real `TRUST_PROXY` hop count for the host (finding S1 in `SECURITY_AUDIT.md`). The setting exists and defaults to 0; the right number depends on the host and is UNKNOWN until one is chosen.
 - Server-side catalogue search (decision D10, OPEN); the API uses the package's in-memory seed.

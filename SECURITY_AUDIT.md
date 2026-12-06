@@ -50,12 +50,13 @@ Rules for this file:
 | Ownership checks (no insecure direct object references) | Built for `/me` routes (user id only from the token; no route takes one) | PASS, 22 Nov 2026 (see 3.2) |
 | Premium entitlement checked on the server | NOT STARTED | NOT RUN |
 | Input validation on every endpoint (shared schemas) | Built for every current route (zod `.strict()`, `apps/api/src/routes/schemas.ts`) | PASS, 22 Nov 2026 (see 3.2) |
-| Rate limiting (login, reset, chat, import) | Global limit, plus a tighter shared limit for register, login and refresh, plus a catalogue limit (per IP, in-process store). Reset, chat, import: no such routes yet. | Global: PASS (3.1, 3.2). Auth and catalogue: PASS, 22 Nov 2026 (see 3.2) |
+| Rate limiting (login, reset, chat, import) | Global limit, plus a tighter shared limit for register, login and refresh, plus a catalogue limit (per IP, in-process store). Reset, chat, import: no such routes yet. | Global: PASS (3.1, 3.2). Auth and catalogue: PASS, 22 Nov 2026 (see 3.2). Per account (added 6 Dec 2026: login 10 attempts per 15 min per email, `DELETE /me` password check 5 per 15 min per user, in-process): PASS, 6 Dec 2026 (see 3.3) |
 | Request size limits | Built (`express.json` limit from `JSON_BODY_LIMIT`) | PASS, 22 Nov 2026 (see 3.1) |
 | CORS limited to known origins | Built (allow-list from `CORS_ORIGINS`) | PASS, 22 Nov 2026 (see 3.1) |
 | Secure HTTP headers | Built (`helmet`, `x-powered-by` off) | PASS, 22 Nov 2026 (see 3.1) |
+| Responses are not cached (tokens, profile) | Built 6 Dec 2026: `Cache-Control: no-store` on every response, ETags off | PASS, 6 Dec 2026 (see 3.3) |
 | Error responses leak no internals | Built (central error handler, one shape `{ error: { code, message } }`, `X-Request-Id` header) | PASS for 400, 404, 413 (3.1) and for 400, 401, 403, 404, 409, 429 on the J07a routes, 22 Nov 2026 (see 3.2). S2 fixed. |
-| Audit log for sensitive actions | NOT STARTED | NOT RUN |
+| Audit log for sensitive actions | PARTLY built, 6 Dec 2026: security events (`login_failed`, `login_blocked`, `refresh_reuse_detected`, `delete_password_failed`, `delete_blocked`, `account_deleted`) as one JSON line each on stderr. NOT stored in a database, no retention, no viewer. | Events: PASS, 6 Dec 2026 (see 3.3). Stored audit log: NOT RUN |
 | HTTPS only in production | NOT STARTED | NOT RUN |
 | Food chat limited to food topics, with a general-information health note | NOT STARTED | NOT RUN |
 | Agent (Vex) access through typed tools with their own permissions | NOT STARTED | NOT RUN |
@@ -107,6 +108,58 @@ newman summaries (every run `exit 0`):
 ```
 Rate-limit lines from the runs: `Pass  rate limit reached: 429 after 24 extra requests` (auth), `... after 271 extra requests` (global, `/me`), `... after 45 extra requests` (catalogue), each followed by `Pass  429 uses the JSON error shape`. Request counts include the requests those rate-limit scripts send.
 
+### 3.3 Evidence: V1 security review, 6 Dec 2026
+Method: two throw-away probe scripts (not committed) called `createApp` with in-memory storage, listened on a random local port and sent real HTTP requests with `node:http` (Node v22.23.5), test values only. Branch `fix/security-v1a`, built on `fix/j07a`. Nothing was sent to Atlas or any host. The 20 tests in `hardening.test.ts` re-check the fixes on every run.
+
+Before the fixes (probe on `fix/j07a`):
+```
+22 paths x GET POST PUT PATCH OPTIONS HEAD TRACE: every unknown path -> 404 not_found (/admin /api /graphql /metrics /.env /.git/config /package.json ...)
+DELETE on every path, with a body and Content-Length -> 404 not_found
+  (the first run showed 400 with an empty body: my probe sent a body without Content-Length; it was not the API)
+auth failures on GET /me: no header / Basic / garbage / alg none / lowercase scheme -> 401 unauthorized, 69 bytes each
+refresh: first 200 | reuse of old token 401 invalid_refresh_token | new access token after reuse 401 unauthorized
+odd input: __proto__, role=admin, {"$ne":null} as email, array password, q[]=a -> 400 validation_error; 150 kb body -> 413; malformed JSON -> 400
+login timing, median of 6: known email wrong password 15 ms | unknown email 14 ms
+set-cookie: (absent)   cache-control: (absent)   etag: W/"2b5-40EwuQZb+60tU9KwkAheQU2mbpk"   (on a token response)
+login, 15 wrong passwords for one email: 401 x15, then the right password -> 200
+DELETE /me, 8 wrong passwords: 403 password_incorrect x8, then the right password -> 204
+register with an existing email: 409 email_taken
+```
+After the fixes (same probe on `fix/security-v1a`):
+```
+login, 15 wrong passwords: 401 401 401 401 401 401 401 401 401 401 429 429 429 429 429 ; right password after -> 429
+DELETE /me: guess 1-5 403 password_incorrect, guess 6-8 429 rate_limited ; correct password after -> 429
+cache-control  no-store   etag  (absent)   (token response and GET /me)
+38 security events written to stderr, e.g. {"level":"security","at":"2026-12-06T15:53:18.503Z","event":"delete_blocked","requestId":"...","userId":"..."}
+text search of those 38 lines for the test emails, passwords and "eyJ": 0 matches
+```
+The after-fix timing row is not comparable (the known account was already blocked, so it answered in 2 ms). Only the before-fix timing is evidence.
+
+vitest, `apps/api`:
+```
+before: Test Files  6 passed (6)   Tests  109 passed | 4 skipped (113)
+after:  Test Files  7 passed (7)   Tests  129 passed | 4 skipped (133)
+```
+Mutation check (each fix broken on purpose, `hardening.test.ts` must fail): remove `noStore` -> 2 failed; login counts nothing -> 6 failed; delete-me counts nothing -> 2 failed; event leaks the email -> 1 failed; login counts only after the database lookup -> 0 failed on the first run (the in-memory lookup answers instantly, so the test could not see the race), 1 failed after the test slowed the lookup. `tsc --noEmit` exit 0; `npm run lint` exit 0.
+
+newman 6.2.3 against `src/server.ts` (`STORAGE=memory`, a fresh server per collection), 6 Dec 2026, after the fixes:
+```
+01-authentication       assertions 146, failed 0   (server wrote 8 events: 6 login_failed, 2 refresh_reuse_detected)
+02-user-management      assertions 156, failed 0   (3 events)
+04-ingredient-matching  assertions  82, failed 0   (0 events)
+```
+The counts equal the 22 Nov 2026 runs (146, 156, 82).
+
+Dependencies and history:
+```
+npm audit --workspace apps/api: {'info': 0, 'low': 0, 'moderate': 0, 'high': 0, 'critical': 0, 'total': 0}
+npm audit (whole repo): {'info': 0, 'low': 1, 'moderate': 6, 'high': 0, 'critical': 1, 'total': 8}
+  critical: cross-spawn, "Command injection on Windows when spawning batch files" (via expo, eslint, shadcn: build tooling)
+git history, all branches: .env files ever added: apps/api/.env.example only. Secret-pattern scan of added lines: 2 matches,
+  both placeholders (one in apps/api/.env.example, one fake URI in a test file; no real credential)
+apps/mobile and apps/web (main and feat/j12-pantry): no fetch, SecureStore, AsyncStorage or localStorage use yet
+```
+
 ## 4. Postman test matrix
 Ten collections, each protected endpoint run through the twelve cases below. Fill the table with PASS, FAIL or NOT RUN and the evidence (request name and the response line).
 
@@ -147,6 +200,12 @@ Cases for every protected endpoint:
 | S4 | Low | `POST /auth/register` answers 409 `email_taken` for an existing email, so a caller can learn that an email has an account. Login does not leak this. Fix needs email verification (register always answers the same, the email says what happened). Slowed by the auth rate limit. | `apps/api/src/routes/auth.ts` | No | No |
 | S5 | Medium (before running more than one instance) | Rate-limit counters live in process memory. With several API instances each counts separately, so the real limit is multiplied. Use a shared store (for example MongoDB or Redis) before scaling out. | `apps/api/src/http/rateLimit.ts` | No | No |
 | S3 | Low (build tooling, not shipped to users) | `npm audit`, 22 Nov 2026: "3 moderate severity vulnerabilities", minimatch 7.0.0 - 11.0.0 (GHSA-g3hv-75wg-m249) through `@expo/fingerprint` in `expo`. The offered fix ("Will install expo@52.0.49, which is a breaking change") would downgrade Expo. Do not apply; wait for an Expo patch. | `apps/mobile` dependencies | No | No |
+| S6 | Low | Token and profile responses had no `Cache-Control`, and carried ETags. A shared device or proxy could keep them. | `apps/api/src/app.ts` | Yes, 6 Dec 2026 (`http/noStore.ts`, commit 3583f3f on `fix/security-v1a`) | Yes, 6 Dec 2026 (3.3, `hardening.test.ts`) |
+| S7 | Medium | No per-account limit on login: 15 wrong passwords in a row were all answered, then the right one worked. Many IPs together could guess one account's password at the per-IP rate each. Trade-off kept on purpose: anyone who knows an email can block that account's logins for 15 minutes. | `apps/api/src/routes/auth.ts` | Yes, 6 Dec 2026 (10 attempts per email per 15 min) | Yes, 6 Dec 2026 (3.3) |
+| S8 | Low | `DELETE /me` allowed unlimited wrong-password guesses per user (a stolen access token could be used to guess the password). | `apps/api/src/routes/me.ts` | Yes, 6 Dec 2026 (5 per user per 15 min) | Yes, 6 Dec 2026 (3.3) |
+| S9 | Medium | No trace of failed logins, refresh-token reuse or account deletion. | `apps/api/src/routes` | PARTLY, 6 Dec 2026: JSON lines on stderr only. A stored audit log needs a collection (an Atlas write, owner's yes) | Events: yes (3.3) |
+| S10 | Low (build tooling) | `npm audit` 6 Dec 2026: 8 vulnerabilities (1 low, 6 moderate, 1 critical), all in `expo`, `eslint`, `shadcn` trees; 0 in `apps/api`. The critical one (cross-spawn) is described as a Windows problem. `npm audit fix --dry-run` says a fix is available. Not applied: it changes the Expo tree and the phone build cannot be tested here. | root `package-lock.json` | No | No |
+| S11 | Medium (before deployment) | Hosting and the Atlas network list pull in different directions. Render page copy dated 5 Dec 2026: 'Your service might use *any* IP address within its associated ranges'; ranges are shared by all services in a region; static addresses only with dedicated IPs. Atlas free-cluster page copy dated 5 Dec 2026: no private endpoints, no network peering, no database auditing, minimum TLS version cannot be set, backups only as a private preview. So an Atlas allow-list that names only the API's IP cannot be kept on Render's free instance, and an allow-everyone entry would leave strong credentials as the only gate. Owner decision, see `docs/SECURITY_PLAN_V1.md`. | Atlas network access, host choice (D14) | No | No |
 
 ## 6. What was NOT checked
 (the audit must list this at the end)
@@ -155,3 +214,5 @@ Cases for every protected endpoint:
 - Postman app: collections 1, 2 and 4 (`docs/postman/`) were run with newman only, not in the Postman app or workspace.
 - MongoDB connection with `nutritale_app`: the API can now connect (`STORAGE=mongo`), but it was not run against Atlas.
 - HTTPS and production settings: nothing is deployed.
+- 6 Dec 2026, UNABLE: the MongoDB repositories against a real database. Docker is installed here but its daemon is not running (`failed to connect to the docker API at unix:///var/run/docker.sock`), and `curl -sI https://fastdl.mongodb.org/` answered `HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)`.
+- 6 Dec 2026, not checked: the host's own HTTP settings (request timeouts, HTTP/2, TLS version, HSTS from the host), the real `TRUST_PROXY` hop count, behaviour with more than one API instance, the mobile and web apps talking to the API (they do not yet). Collections 1, 2 and 4 were re-run with newman only (3.3), not in the Postman app.
