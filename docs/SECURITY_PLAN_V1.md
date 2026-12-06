@@ -29,7 +29,7 @@ Code reviewed: the whole `apps/api/src` on branch `fix/j07a` (the J07 accounts, 
 
 ## 2. Fixed on branch `fix/security-v1a` (DONE, not pushed)
 
-Three commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`). Tests: 129 passed, 4 skipped (was 109). Each fix was broken on purpose to prove its test fails without it. The Postman collections 1, 2 and 4 pass through the real server (146, 156 and 82 assertions, 0 failed).
+Four commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`, and `4ec8eab` which adds `scripts/security-check.sh` and records the agents' independent re-run, `SECURITY_AUDIT.md` section 3.4). Tests: 129 passed, 4 skipped (was 109). Each fix was broken on purpose to prove its test fails without it. The Postman collections 1, 2 and 4 pass through the real server (146, 156 and 82 assertions, 0 failed).
 
 1. **S6 no-store.** Every response says `Cache-Control: no-store`; ETags are off. Token and profile responses can no longer be kept by a browser, proxy or CDN.
 2. **S7 per-account login limit.** 10 attempts per email per 15 minutes, on top of the per-IP limit. Before: 15 wrong passwords in a row, then the right one worked. After: 10 answers, then 429 even for the right password, until the window ends. Parallel guesses are counted too. Unknown emails are counted the same way, so the 429 does not reveal whether an account exists. **CONFIRM?** The price: someone who knows your email can block your login for up to 15 minutes. The numbers are two constants in `apps/api/src/http/failureThrottle.ts` (`DEFAULT_LOGIN_THROTTLE`).
@@ -52,8 +52,9 @@ Three commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`). Tests: 129
 | G10 | **HTTPS and host settings.** | HSTS and TLS come from the host. Request time-outs are Node's defaults. | After the first deploy: check HTTPS-only redirect, HSTS, TLS version and time-outs with the host's settings page and `curl -sI`. Certificates and post-quantum settings: sections 9 and 10. | A host | UNKNOWN |
 | G11 | **Clients are not wired to the API yet** (no `fetch`, `SecureStore`, `AsyncStorage` or `localStorage` use in `apps/mobile` or `apps/web`, Checked). | The mistakes happen when they are. | Client rules, section 5. | The J-job that connects them | WAITING |
 | G12 | **Dependencies (S10).** `npm audit`: 8 in the whole repo, the critical one (cross-spawn) is described as a Windows problem, all in `expo`, `eslint`, `shadcn` trees. `npm audit fix --dry-run` says fixes exist. | Build tooling, not shipped to users. | Apply `npm audit fix` on a branch and test the phone build on the owner's phone. It touches the Expo tree, so it was not applied. Turn on GitHub's dependency alerts (owner to-do 3). | NEEDS YOUR YES (phone test) | CONFIRM? |
-| G13 | **No automatic checks on push.** `main` has no CI workflow, no `SECURITY.md`, no dependency bot. | The push checklist in `CLAUDE.md` depends on a person remembering. | A workflow that runs typecheck, tests, lint, `npm audit` and the hidden-character scan, with its actions pinned to full commit hashes. I did not write the file: the current action versions and hashes are UNKNOWN from here. | Pushing | WAITING |
+| G13 | **No automatic checks on push.** `main` has no CI workflow, no `SECURITY.md`, no dependency bot. | The push checklist in `CLAUDE.md` depends on a person remembering. | A workflow that runs typecheck, tests, lint, `npm audit` and the hidden-character scan, with its actions pinned to full commit hashes. I did not write the file: the current action versions and hashes are UNKNOWN from here. Until then, `bash scripts/security-check.sh` (on `fix/security-v1a`) runs the push checks by hand and prints DONE, FAILED or UNABLE per line. | Pushing | WAITING |
 | G14 | **Personal data and the law.** The API stores email, first name, market, locale, allergens and diets. Allergens and diets may count as health information. | South African privacy law (POPIA) has stricter rules for health information. As far as I know, section 26; UNVERIFIED. I am not a lawyer. | Read the Act or ask the Information Regulator before real users. Needed anyway: a privacy policy page, and `DELETE /me` must wipe every new collection that holds user data (a test per collection). | Owner | UNKNOWN |
+| G15 | **The 5xx error handler logs the whole error object (S12).** | Library errors can carry values, for example a MongoDB duplicate-key message names the key value. Clients never see it; only the host's log does. The known email duplicate-key is already a 409. Found by the `code-checker` agent, 6 Dec 2026. | Log the error name, code, request id and stack frames, not the message line. It makes 5xx harder to debug, so it is your call. | Owner | CONFIRM? |
 
 ## 4. G1: three ways to let a hosted API reach Atlas (CONFIRM?)
 
@@ -87,7 +88,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 
 ## 6. Owner to-dos (numbered)
 
-1. **NEEDS YOUR YES.** Push `fix/security-v1a` yourself after reading `git diff --staged` for each commit (CLAUDE.md steps 1 to 5). Also push `fix/j07a` first, because the security branch is built on it.
+1. **NEEDS YOUR YES.** Push `fix/security-v1a` yourself. Before each push run `bash scripts/security-check.sh` (it is on `fix/security-v1a`; copy it to the other branches or run it from there) and read `git diff --staged` for each commit (CLAUDE.md steps 1 to 5). Also push `fix/j07a` first, because the security branch is built on it. On 6 Dec 2026 the script found no FAILED line on any of the four local branches (`SECURITY_AUDIT.md` section 3.4).
 2. **CONFIRM?** The login limit (10 per 15 minutes) and the delete limit (5 per 15 minutes): keep or change.
 3. **NEEDS YOUR YES.** On GitHub, in the repository settings: turn on secret scanning with push protection, dependency alerts, private vulnerability reporting, and a rule that `main` needs a pull request. UNVERIFIED: the menu names, GitHub moves them. Turn on two-step sign-in for GitHub, Atlas and the host.
 4. **NEEDS YOUR YES.** Decide G1 (A, B or C) before the first deploy.
@@ -95,6 +96,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 6. **CONFIRM?** Email service for verification and reset (G5, G6).
 7. **NEEDS YOUR YES.** Try `npm audit fix` on a branch and test the phone build (G12).
 8. Ask a person who knows POPIA about allergen and diet data before real users (G14).
+9. **CONFIRM?** Change what the 5xx handler logs (G15).
 
 ## 7. If a secret leaks (copy this before you need it)
 
@@ -169,6 +171,8 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 | Cortex Synapse and client websites (Lovable, Supabase) | Certificates and TLS belong to those platforms. Reading their settings for Cortex Synapse needs Tony's accounts, so say so and wait. | Record each site's result in its own notes. A public browser-side check exists (Cloudflare Radar, post-quantum page); how to use it: UNVERIFIED, not run here. |
 
 ### 10.4 The standing rule: run this every time we build, host or move an app
+
+`bash scripts/security-check.sh` does items 1 and 2 for you and also runs the CLAUDE.md push scans, typecheck, tests and `npm audit`. Items 3 to 5 need a host.
 
 1. **Inventory.** List every place the app uses public-key crypto (signing, key exchange, certificates). Today: none in our own code. Re-run the search when a feature touches tokens, webhooks, payments, uploads or app updates:
    `grep -rnE "RS256|ES256|PS256|EdDSA|generateKeyPair|createSign|createVerify|importSPKI|importPKCS8|createECDH|subtle\.(sign|verify|generateKey)" apps packages --include=*.ts --include=*.tsx --exclude-dir=node_modules`
