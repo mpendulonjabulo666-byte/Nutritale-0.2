@@ -49,7 +49,7 @@ Three commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`). Tests: 129
 | G7 | **Real `TRUST_PROXY` hop count (S1).** | Wrong number = every user shares one limit, or a spoofed `X-Forwarded-For` dodges it. | After the first deploy: read the host's proxy count, set it, then send one request with a fake `X-Forwarded-For` and confirm the limiter still keys on the real address. | A host | UNKNOWN |
 | G8 | **No stored audit log.** | Events on stderr vanish with the host's log retention (UNKNOWN). | A `security_events` collection with an expiry index (for example 90 days; the number is a choice). Needs an Atlas write. | NEEDS YOUR YES | WAITING |
 | G9 | **Counters live in one process (S5).** | Fine for one instance; with two, every limit doubles. | Move counters to a shared store before running more than one instance. | Only when scaling | WAITING |
-| G10 | **HTTPS and host settings.** | HSTS and TLS come from the host. Request time-outs are Node's defaults. | After the first deploy: check HTTPS-only redirect, HSTS, TLS version and time-outs with the host's settings page and `curl -sI`. | A host | UNKNOWN |
+| G10 | **HTTPS and host settings.** | HSTS and TLS come from the host. Request time-outs are Node's defaults. | After the first deploy: check HTTPS-only redirect, HSTS, TLS version and time-outs with the host's settings page and `curl -sI`. Certificates: section 9. | A host | UNKNOWN |
 | G11 | **Clients are not wired to the API yet** (no `fetch`, `SecureStore`, `AsyncStorage` or `localStorage` use in `apps/mobile` or `apps/web`, Checked). | The mistakes happen when they are. | Client rules, section 5. | The J-job that connects them | WAITING |
 | G12 | **Dependencies (S10).** `npm audit`: 8 in the whole repo, the critical one (cross-spawn) is described as a Windows problem, all in `expo`, `eslint`, `shadcn` trees. `npm audit fix --dry-run` says fixes exist. | Build tooling, not shipped to users. | Apply `npm audit fix` on a branch and test the phone build on the owner's phone. It touches the Expo tree, so it was not applied. Turn on GitHub's dependency alerts (owner to-do 3). | NEEDS YOUR YES (phone test) | CONFIRM? |
 | G13 | **No automatic checks on push.** `main` has no CI workflow, no `SECURITY.md`, no dependency bot. | The push checklist in `CLAUDE.md` depends on a person remembering. | A workflow that runs typecheck, tests, lint, `npm audit` and the hidden-character scan, with its actions pinned to full commit hashes. I did not write the file: the current action versions and hashes are UNKNOWN from here. | Pushing | WAITING |
@@ -112,3 +112,28 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 - Any payment route (decision D13 covers payments; no payment route exists in the API yet).
 - The legacy NutriTale app and the Cortex Synapse app (Supabase and Lovable need Tony's accounts and are out of scope here).
 - A professional penetration test. This was a review and a local probe, not one.
+
+## 9. Hosting checklist: certificates (run it every time we choose or move a host)
+
+**Why this is here.** The owner sent a reel about website security certificates (the padlock behind HTTPS) and asked that it be used every time NutriTale is hosted or moved. What the reel says, as read from his screenshots in an earlier session: Chrome will block older P-256 certificate keys on 15 March 2027, new quantum-proof certificates follow later in 2027, and on managed hosting the certificate is "managed automatically".
+
+**What is and is not confirmed (6 Dec 2026).** The review session hit its usage limit before the sources could be read, so nothing below is confirmed from a page.
+- UNVERIFIED: the reel's P-256 date (15 March 2027) and "later in 2027". I did not find them stated in a page I read.
+- UNVERIFIED, from memory: the CA/Browser Forum ballot SC-081v3 ("Introduce Schedule of Reducing Validity and Data Reuse Periods") cuts the longest allowed life of a TLS certificate in steps: 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 2029. Search results show the ballot exists and that vendors write about "6-month" and "47-day" certificates; I did not read the numbers on the page.
+- Search results show Google published a plan for quantum-safe HTTPS certificates in Chrome (Google security blog, 27 Feb 2026, "Cultivating a robust and efficient quantum-safe HTTPS"). Its contents: UNVERIFIED.
+- **To do before the first deploy:** read those two pages (`cabforum.org`, ballot SC-081v3; the Google post above) and replace this block with what they say. Dates move.
+
+**What does not depend on the dates.** Certificate lifetimes are getting shorter, so a certificate installed by hand will expire unnoticed. NutriTale must never rely on one.
+
+**The checklist (every host choice or move):**
+1. The host issues and renews the certificate by itself. Read the host's own page and write down how (name of the feature, who renews, how many days before expiry). Not found = do not use that host for the API.
+2. No certificate or private key in git, in the app, or in chat.
+3. After a custom domain is pointed at the host, open it and confirm the padlock and the certificate's end date. Do it again after a month.
+4. Ask or read which key type the host's certificate uses (ECDSA P-256, other ECDSA, or RSA) and whether the host says it covers the 2027 changes. UNKNOWN until read; write the answer in `SECURITY_AUDIT.md`.
+5. Set an alert that warns before a certificate expires (any monitor that checks the end date; none chosen, free option UNKNOWN).
+6. HTTP goes to HTTPS, HSTS is on, and `curl -sI` against the real address shows both (also section 3, G10).
+7. The phone app does not pin certificates in V1. Pinning breaks every time a certificate rotates, and rotation is about to get more frequent.
+8. Record the date of the check and the host's answers in `SECURITY_AUDIT.md`, and re-read the two sources if more than a few months have passed.
+
+**CONFIRM? (`CLAUDE.md` is the owner's file, so this is a proposal, not a rule):** add one line to its working rules: "Before choosing or moving a host, or deploying, run the certificate checklist in `docs/SECURITY_PLAN_V1.md` section 9 and ask the owner before the deploy."
+
