@@ -3,7 +3,7 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Env } from './env.js';
-import { createErrorHandler, notFound } from './errors.js';
+import { createErrorHandler, notFound, type ServerErrorContext } from './errors.js';
 import { DEFAULT_DELETE_THROTTLE, DEFAULT_LOGIN_THROTTLE, createFailureThrottle, type ThrottleSettings } from './http/failureThrottle.js';
 import { noStore } from './http/noStore.js';
 import { limiter } from './http/rateLimit.js';
@@ -38,7 +38,8 @@ export interface AppOptions {
   now?: () => Date;
   /** Extra routes, mounted before the 404 and error handlers (used by tests). */
   extend?: (app: Express) => void;
-  logError?: (err: unknown) => void;
+  /** Receives every 5xx error and its request id. Defaults to one JSON line on stderr without the error message (finding S12). */
+  logError?: (err: unknown, context: ServerErrorContext) => void;
   /** Receives security events (failed logins, refresh-token reuse, account deletion). Defaults to one JSON line each on stderr. */
   onSecurityEvent?: SecuritySink;
   /** Per-account attempt limits for login and for the delete-account password check. Tests shorten them. */
