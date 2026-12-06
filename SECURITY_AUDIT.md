@@ -160,6 +160,39 @@ git history, all branches: .env files ever added: apps/api/.env.example only. Se
 apps/mobile and apps/web (main and feat/j12-pantry): no fetch, SecureStore, AsyncStorage or localStorage use yet
 ```
 
+### 3.4 Evidence: independent re-run by the project's agents and the check script, 6 Dec 2026 (evening)
+
+The owner asked for his agents to run the checks. The `code-checker` and `tester` agents (`.claude/agents/`) were started on `fix/security-v1a` with read-only instructions: report only, no edits, no commit, no push. Their reports, condensed (the tester says `git status` stayed empty):
+
+```
+code-checker:
+  typecheck exit 0; web lint clean; mobile lint UNABLE (stub); CLAUDE.md hidden-character scan: no output
+  10 routes: each is public on purpose with a zod schema, or behind requireAuth with a zod schema. None missing.
+  .env: only apps/api/.env.example, placeholders only
+  review note (see S12): "errors.ts:46 console.error logs the raw error on 5xx ... a driver error could echo connection details"
+  not read line by line: http/failureThrottle.ts, http/noStore.ts
+tester:
+  API tests: 129 passed, 0 failed, 4 skipped (133)
+  every response seen (200, 201, 400, 401, 404, 413, 429): Cache-Control: no-store and no ETag
+  known email, 12 wrong passwords: 401 x10, then 429 x2 (Retry-After: 900); the correct password after that: 429
+  clean re-run on fresh servers, unknown email: 401 x10, then 429 x2, same as a known email
+  stderr after 18 events (login_failed 15, login_blocked 3): no email, password, "Bearer" or token in the log
+  204,842-byte body to POST /auth/login: 413
+  newman on a fresh server each: 01 146 passed 0 failed; 02 156 and 0; 04 82 and 0
+```
+
+The agents' numbers equal the 3.3 numbers.
+
+`scripts/security-check.sh` (new, read-only) runs the CLAUDE.md pre-push steps 1 and 2, typecheck, lint, tests, `npm audit`, a search for public-key crypto and a Node post-quantum check, and prints one status word per line. It was tested against planted fakes in a throw-away repository before use: zero-width and right-to-left characters (both the `grep -P` and the `perl` path, which macOS needs), a fake key, token, private-key block and connection string, a real-looking and a plain-text-signature JWT. Everything planted was flagged, and a clean file and a placeholder connection string were not. The first version had two bugs the planted fakes exposed: a pattern starting with dashes was read by grep as an option, so it scanned for nothing; and the perl path printed wrong line numbers. Both were fixed. The JWT-shaped strings in the Postman collections (`docs/postman/01-authentication...json:914`, `02-user-management...json:232`) decode to a signature of the text `signed-with-a-wrong-secret-not-real`, so they are forged test fixtures; 0 of 10000 random 32-byte signatures were all printable text, which is how the script tells a fake from a real one.
+
+```
+bash scripts/security-check.sh, 6 Dec 2026, Node v22.23.5, OpenSSL 3.5.9
+  fix/security-v1a (d1c3d85)        FAILED 0, UNABLE 1 (mobile lint stub), CONFIRM? 1 (npm audit whole repo: 8). tests 129 passed, 4 skipped
+  fix/j07a (43932a6)                FAILED 0, UNABLE 1, CONFIRM? 1 (8). tests 109 passed, 4 skipped
+  feat/j12-pantry (7d8bcda)         FAILED 0, UNABLE 1, CONFIRM? 1 (npm audit whole repo: 5)
+  docs/database-first-plan (1d4851d) FAILED 0, UNABLE 1 (no node_modules in that worktree: typecheck and tests not run), CONFIRM? 1 (5)
+```
+
 ## 4. Postman test matrix
 Ten collections, each protected endpoint run through the twelve cases below. Fill the table with PASS, FAIL or NOT RUN and the evidence (request name and the response line).
 
@@ -206,6 +239,7 @@ Cases for every protected endpoint:
 | S9 | Medium | No trace of failed logins, refresh-token reuse or account deletion. | `apps/api/src/routes` | PARTLY, 6 Dec 2026: JSON lines on stderr only. A stored audit log needs a collection (an Atlas write, owner's yes) | Events: yes (3.3) |
 | S10 | Low (build tooling) | `npm audit` 6 Dec 2026: 8 vulnerabilities (1 low, 6 moderate, 1 critical), all in `expo`, `eslint`, `shadcn` trees; 0 in `apps/api`. The critical one (cross-spawn) is described as a Windows problem. `npm audit fix --dry-run` says a fix is available. Not applied: it changes the Expo tree and the phone build cannot be tested here. | root `package-lock.json` | No | No |
 | S11 | Medium (before deployment) | Hosting and the Atlas network list pull in different directions. Render page copy dated 5 Dec 2026: 'Your service might use *any* IP address within its associated ranges'; ranges are shared by all services in a region; static addresses only with dedicated IPs. Atlas free-cluster page copy dated 5 Dec 2026: no private endpoints, no network peering, no database auditing, minimum TLS version cannot be set, backups only as a private preview. So an Atlas allow-list that names only the API's IP cannot be kept on Render's free instance, and an allow-everyone entry would leave strong credentials as the only gate. Owner decision, see `docs/SECURITY_PLAN_V1.md`. | Atlas network access, host choice (D14) | No | No |
+| S12 | Low | The 5xx error handler logs the whole error object with `console.error(err)`: message and stack. Library errors can carry values (a MongoDB duplicate-key message names the key value). Clients never see it; the response body is generic. The email duplicate-key is already turned into a 409 (`storage/mongo.ts:58`), so the known path does not leak. Other paths are UNVERIFIED because the Mongo code has never run against a database (UNABLE, section 6). Found by the code-checker agent, 6 Dec 2026. Proposed fix, **CONFIRM?** because it makes 5xx harder to debug: log the error name, its code, the request id and the stack frames, not the message line. | `apps/api/src/errors.ts:46` | No | No |
 
 ## 6. What was NOT checked
 (the audit must list this at the end)
@@ -216,3 +250,4 @@ Cases for every protected endpoint:
 - HTTPS and production settings: nothing is deployed.
 - 6 Dec 2026, UNABLE: the MongoDB repositories against a real database. Docker is installed here but its daemon is not running (`failed to connect to the docker API at unix:///var/run/docker.sock`), and `curl -sI https://fastdl.mongodb.org/` answered `HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)`.
 - 6 Dec 2026, not checked: the host's own HTTP settings (request timeouts, HTTP/2, TLS version, HSTS from the host), the real `TRUST_PROXY` hop count, behaviour with more than one API instance, the mobile and web apps talking to the API (they do not yet). Collections 1, 2 and 4 were re-run with newman only (3.3), not in the Postman app.
+- 6 Dec 2026 (evening), not checked: the agents and the script ran against in-memory storage only and on one machine (Linux, Node v22.23.5). The script has not been run on the owner's MacBook; its `perl` path was tested here by forcing it, not on macOS. The code-checker did not read `http/failureThrottle.ts` and `http/noStore.ts` line by line (it said so); those two files are covered by `hardening.test.ts` and the mutation checks in 3.3.
