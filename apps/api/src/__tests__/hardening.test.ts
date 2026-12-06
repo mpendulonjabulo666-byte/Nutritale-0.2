@@ -75,6 +75,13 @@ describe('POST /auth/login: limit per account', () => {
   it('counts a burst of parallel guesses: exactly 10 get an answer, the rest get 429', async () => {
     const t = setup();
     const u = await t.register();
+    // A real database answers after a delay. Slow the lookup down so this test would catch a limit
+    // that counts only after the lookup (parallel guesses would all pass the check first).
+    const findByEmail = t.repos.users.findByEmail.bind(t.repos.users);
+    t.repos.users.findByEmail = async (email) => {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return findByEmail(email);
+    };
     const results = await Promise.all(Array.from({ length: 15 }, (_, i) => wrongLogin(t.app, u.email, i)));
     const statuses = results.map((r) => r.status).sort();
     expect(statuses.filter((s) => s === 401)).toHaveLength(10);
