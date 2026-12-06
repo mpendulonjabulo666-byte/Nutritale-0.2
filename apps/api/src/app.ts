@@ -4,9 +4,12 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Env } from './env.js';
 import { createErrorHandler, notFound } from './errors.js';
+import { DEFAULT_DELETE_THROTTLE, DEFAULT_LOGIN_THROTTLE, createFailureThrottle, type ThrottleSettings } from './http/failureThrottle.js';
+import { noStore } from './http/noStore.js';
 import { limiter } from './http/rateLimit.js';
 import { requestId } from './http/requestId.js';
-import { authRouter } from './routes/auth.js';
+import { consoleSecuritySink, type SecuritySink } from './http/securityLog.js';
+import { authRouter, type RouteDeps } from './routes/auth.js';
 import { catalogueRouter } from './routes/catalogue.js';
 import { meRouter } from './routes/me.js';
 import { createMemoryRepos } from './storage/memory.js';
@@ -36,19 +39,33 @@ export interface AppOptions {
   /** Extra routes, mounted before the 404 and error handlers (used by tests). */
   extend?: (app: Express) => void;
   logError?: (err: unknown) => void;
+  /** Receives security events (failed logins, refresh-token reuse, account deletion). Defaults to one JSON line each on stderr. */
+  onSecurityEvent?: SecuritySink;
+  /** Per-account attempt limits for login and for the delete-account password check. Tests shorten them. */
+  throttles?: { login?: Partial<ThrottleSettings>; deleteMe?: Partial<ThrottleSettings> };
 }
 
 export function createApp(config: AppConfig, options: AppOptions = {}): Express {
   const repos = options.repos ?? createMemoryRepos();
   const now = options.now ?? (() => new Date());
-  const deps = { repos, secret: config.JWT_SECRET, now };
+  const deps: RouteDeps = {
+    repos,
+    secret: config.JWT_SECRET,
+    now,
+    security: options.onSecurityEvent ?? consoleSecuritySink,
+    loginThrottle: createFailureThrottle({ ...DEFAULT_LOGIN_THROTTLE, ...options.throttles?.login, now }),
+    deleteThrottle: createFailureThrottle({ ...DEFAULT_DELETE_THROTTLE, ...options.throttles?.deleteMe, now }),
+  };
 
   const app = express();
   app.disable('x-powered-by');
+  // Responses are never cached (see noStore), so ETags only add fingerprinting.
+  app.set('etag', false);
   // Exact hop count for the host, never `true` (finding S1). 0 keeps today's behaviour: trust no proxy.
   if (config.TRUST_PROXY) app.set('trust proxy', config.TRUST_PROXY);
   app.use(requestId);
   app.use(helmet());
+  app.use(noStore);
   app.use(
     cors({
       origin(origin, callback) {

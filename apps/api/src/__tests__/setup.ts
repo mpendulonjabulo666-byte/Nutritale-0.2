@@ -1,5 +1,6 @@
 import request from 'supertest';
-import { createApp, type AppConfig } from '../app.js';
+import { createApp, type AppConfig, type AppOptions } from '../app.js';
+import type { SecurityEvent } from '../http/securityLog.js';
 import { createMemoryRepos } from '../storage/memory.js';
 import { testConfig } from './helpers.js';
 
@@ -13,10 +14,15 @@ export interface TestUser {
 }
 
 /** A fresh app with in-memory repos and a clock the test can move. */
-export function setup(overrides: Partial<AppConfig> = {}) {
+export function setup(overrides: Partial<AppConfig> = {}, options: Pick<AppOptions, 'throttles'> = {}) {
   const repos = createMemoryRepos();
   const clock = { now: new Date('2026-11-22T10:00:00Z') };
-  const app = createApp({ ...testConfig, ...overrides }, { repos, now: () => clock.now, logError: () => {} });
+  /** Every security event the app emitted, in order. */
+  const events: SecurityEvent[] = [];
+  const app = createApp(
+    { ...testConfig, ...overrides },
+    { repos, now: () => clock.now, logError: () => {}, onSecurityEvent: (e) => events.push(e), ...options },
+  );
 
   let n = 0;
   async function register(email = `user${++n}@example.test`, extra: Record<string, unknown> = {}): Promise<TestUser> {
@@ -31,7 +37,7 @@ export function setup(overrides: Partial<AppConfig> = {}) {
     clock.now = new Date(clock.now.getTime() + ms);
   }
 
-  return { app, repos, clock, register, advance };
+  return { app, repos, clock, events, register, advance };
 }
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });

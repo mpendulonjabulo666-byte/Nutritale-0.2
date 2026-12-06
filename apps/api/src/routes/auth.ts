@@ -3,7 +3,9 @@ import { Router, type RequestHandler } from 'express';
 import { burnPasswordCheck, hashPassword, verifyPassword } from '../auth/passwords.js';
 import { authOf, requireAuth } from '../auth/requireAuth.js';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS, hashRefreshToken, newRefreshToken, signAccessToken } from '../auth/tokens.js';
-import { HttpError } from '../errors.js';
+import { HttpError, tooManyAttempts } from '../errors.js';
+import type { FailureThrottle } from '../http/failureThrottle.js';
+import { logSecurity, subjectOf, type SecuritySink } from '../http/securityLog.js';
 import { parse } from '../http/validate.js';
 import { EmailTakenError, toPublicUser, type Repos, type UserRecord } from '../storage/types.js';
 import { emptyBody, loginBody, refreshBody, registerBody } from './schemas.js';
@@ -12,6 +14,11 @@ export interface RouteDeps {
   repos: Repos;
   secret: string;
   now: () => Date;
+  security: SecuritySink;
+  /** Per-account limit on login attempts (keyed by email). */
+  loginThrottle: FailureThrottle;
+  /** Per-user limit on password checks when deleting an account (keyed by user id). */
+  deleteThrottle: FailureThrottle;
 }
 
 export interface TokenPair {
@@ -60,12 +67,29 @@ export function authRouter(deps: RouteDeps, authLimit: RequestHandler): Router {
 
   router.post('/login', authLimit, async (req, res) => {
     const body = parse(loginBody, req.body);
+    const throttleKey = `login:${body.email.toLowerCase()}`;
+    const subject = subjectOf(deps.secret, body.email);
+    // Check and count in one synchronous step, before any await, so a burst of parallel guesses
+    // cannot all pass the check. A correct password clears the count below. Unknown emails are
+    // counted too, so the 429 never tells an attacker whether an account exists.
+    const waitMs = deps.loginThrottle.blockedForMs(throttleKey);
+    if (waitMs > 0) {
+      logSecurity(deps.security, res, 'login_blocked', { subject });
+      res.setHeader('Retry-After', String(Math.ceil(waitMs / 1000)));
+      throw tooManyAttempts();
+    }
+    deps.loginThrottle.record(throttleKey);
+    const fail = (): never => {
+      logSecurity(deps.security, res, 'login_failed', { subject });
+      throw invalidCredentials();
+    };
     const user = await users.findByEmail(body.email);
     if (!user) {
       await burnPasswordCheck(body.password);
-      throw invalidCredentials();
+      return fail();
     }
-    if (!(await verifyPassword(user.passwordHash, body.password))) throw invalidCredentials();
+    if (!(await verifyPassword(user.passwordHash, body.password))) return fail();
+    deps.loginThrottle.reset(throttleKey);
     const tokens = await issueTokens(deps, user.id, randomUUID(), deps.now());
     res.status(200).json({ user: toPublicUser(user), ...tokens });
   });
@@ -79,6 +103,7 @@ export function authRouter(deps: RouteDeps, authLimit: RequestHandler): Router {
     if (record.revokedAt) {
       // A revoked token came back: someone kept a copy. Kill the whole session family.
       await sessions.revokeFamily(record.familyId, now);
+      logSecurity(deps.security, res, 'refresh_reuse_detected', { userId: record.userId });
       throw invalidRefresh();
     }
     if (record.expiresAt <= now) {
@@ -88,6 +113,7 @@ export function authRouter(deps: RouteDeps, authLimit: RequestHandler): Router {
     if (!(await sessions.revokeIfActive(hash, now))) {
       // Lost a race with a parallel refresh of the same token: treat as reuse.
       await sessions.revokeFamily(record.familyId, now);
+      logSecurity(deps.security, res, 'refresh_reuse_detected', { userId: record.userId });
       throw invalidRefresh();
     }
     const user = await users.findById(record.userId);

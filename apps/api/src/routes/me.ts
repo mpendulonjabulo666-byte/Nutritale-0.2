@@ -2,7 +2,8 @@ import { getMarket } from '@nutritale/markets';
 import { Router } from 'express';
 import { verifyPassword } from '../auth/passwords.js';
 import { authOf, requireAuth } from '../auth/requireAuth.js';
-import { HttpError } from '../errors.js';
+import { HttpError, tooManyAttempts } from '../errors.js';
+import { logSecurity } from '../http/securityLog.js';
 import { parse } from '../http/validate.js';
 import { toPublicUser } from '../storage/types.js';
 import type { RouteDeps } from './auth.js';
@@ -59,13 +60,26 @@ export function meRouter(deps: RouteDeps): Router {
   router.delete('/', async (req, res) => {
     const body = parse(deleteMeBody, req.body);
     const auth = authOf(res);
+    // Someone holding a stolen access token could guess the password here, so guesses are limited
+    // per user. Same rule as login: check and count before any await, clear on success.
+    const throttleKey = `delete:${auth.sub}`;
+    const waitMs = deps.deleteThrottle.blockedForMs(throttleKey);
+    if (waitMs > 0) {
+      logSecurity(deps.security, res, 'delete_blocked', { userId: auth.sub });
+      res.setHeader('Retry-After', String(Math.ceil(waitMs / 1000)));
+      throw tooManyAttempts();
+    }
+    deps.deleteThrottle.record(throttleKey);
     const user = await users.findById(auth.sub);
     if (!user) throw unauthorized();
     if (!(await verifyPassword(user.passwordHash, body.password))) {
+      logSecurity(deps.security, res, 'delete_password_failed', { userId: user.id });
       throw new HttpError(403, 'Password is incorrect', 'password_incorrect');
     }
     await sessions.deleteByUser(user.id);
     await users.delete(user.id);
+    deps.deleteThrottle.reset(throttleKey);
+    logSecurity(deps.security, res, 'account_deleted', { userId: user.id });
     res.status(204).end();
   });
 

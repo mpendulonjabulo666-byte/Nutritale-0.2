@@ -23,6 +23,9 @@ export function errorBody(code: string, message: string): ErrorBody {
   return { error: { code, message } };
 }
 
+/** The 429 for a per-account limit. Same code and wording as the per-IP limiter's answer. */
+export const tooManyAttempts = () => new HttpError(429, 'Too many requests, try again later', 'rate_limited');
+
 export const notFound: RequestHandler = (_req, res) => {
   res.status(404).json(errorBody('not_found', 'Route not found'));
 };
