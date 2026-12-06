@@ -1,6 +1,6 @@
 # SECURITY_PLAN_V1.md: security for V1 (API, database, apps)
 
-**Status: DRAFT for the owner's approval.** Written 6 Dec 2026 after a defensive review of the V1 API. AI tools were used and this file says so on purpose. This plan is about protecting NutriTale. It contains no attack tools and no instructions for attacking anyone else.
+**Status: DRAFT for the owner's approval.** Written 6 Dec 2026 after a defensive review of the V1 API; sections 9 and 10 were checked against sources the same evening. AI tools were used and this file says so on purpose. This plan is about protecting NutriTale. It contains no attack tools and no instructions for attacking anyone else.
 
 **Owner request (6 Dec 2026, voice call):** make the security tight, starting with V1. The goal is that the endpoints cannot be abused. The way to get there is a login or a check on every endpoint, validation on every input and a limit on every guessable thing, not hiding the endpoints.
 
@@ -49,7 +49,7 @@ Three commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`). Tests: 129
 | G7 | **Real `TRUST_PROXY` hop count (S1).** | Wrong number = every user shares one limit, or a spoofed `X-Forwarded-For` dodges it. | After the first deploy: read the host's proxy count, set it, then send one request with a fake `X-Forwarded-For` and confirm the limiter still keys on the real address. | A host | UNKNOWN |
 | G8 | **No stored audit log.** | Events on stderr vanish with the host's log retention (UNKNOWN). | A `security_events` collection with an expiry index (for example 90 days; the number is a choice). Needs an Atlas write. | NEEDS YOUR YES | WAITING |
 | G9 | **Counters live in one process (S5).** | Fine for one instance; with two, every limit doubles. | Move counters to a shared store before running more than one instance. | Only when scaling | WAITING |
-| G10 | **HTTPS and host settings.** | HSTS and TLS come from the host. Request time-outs are Node's defaults. | After the first deploy: check HTTPS-only redirect, HSTS, TLS version and time-outs with the host's settings page and `curl -sI`. Certificates: section 9. | A host | UNKNOWN |
+| G10 | **HTTPS and host settings.** | HSTS and TLS come from the host. Request time-outs are Node's defaults. | After the first deploy: check HTTPS-only redirect, HSTS, TLS version and time-outs with the host's settings page and `curl -sI`. Certificates and post-quantum settings: sections 9 and 10. | A host | UNKNOWN |
 | G11 | **Clients are not wired to the API yet** (no `fetch`, `SecureStore`, `AsyncStorage` or `localStorage` use in `apps/mobile` or `apps/web`, Checked). | The mistakes happen when they are. | Client rules, section 5. | The J-job that connects them | WAITING |
 | G12 | **Dependencies (S10).** `npm audit`: 8 in the whole repo, the critical one (cross-spawn) is described as a Windows problem, all in `expo`, `eslint`, `shadcn` trees. `npm audit fix --dry-run` says fixes exist. | Build tooling, not shipped to users. | Apply `npm audit fix` on a branch and test the phone build on the owner's phone. It touches the Expo tree, so it was not applied. Turn on GitHub's dependency alerts (owner to-do 3). | NEEDS YOUR YES (phone test) | CONFIRM? |
 | G13 | **No automatic checks on push.** `main` has no CI workflow, no `SECURITY.md`, no dependency bot. | The push checklist in `CLAUDE.md` depends on a person remembering. | A workflow that runs typecheck, tests, lint, `npm audit` and the hidden-character scan, with its actions pinned to full commit hashes. I did not write the file: the current action versions and hashes are UNKNOWN from here. | Pushing | WAITING |
@@ -111,17 +111,18 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 - The mobile and web apps against the API (not connected yet).
 - Any payment route (decision D13 covers payments; no payment route exists in the API yet).
 - The legacy NutriTale app and the Cortex Synapse app (Supabase and Lovable need Tony's accounts and are out of scope here).
+- Post-quantum support of Render, Atlas, Lovable, Supabase and the phone's own network layer (UNKNOWN, section 10).
 - A professional penetration test. This was a review and a local probe, not one.
 
 ## 9. Hosting checklist: certificates (run it every time we choose or move a host)
 
 **Why this is here.** The owner sent a reel about website security certificates (the padlock behind HTTPS) and asked that it be used every time NutriTale is hosted or moved. What the reel says, as read from his screenshots in an earlier session: Chrome will block older P-256 certificate keys on 15 March 2027, new quantum-proof certificates follow later in 2027, and on managed hosting the certificate is "managed automatically".
 
-**What is and is not confirmed (6 Dec 2026).** The review session hit its usage limit before the sources could be read, so nothing below is confirmed from a page.
-- UNVERIFIED: the reel's P-256 date (15 March 2027) and "later in 2027". I did not find them stated in a page I read.
-- UNVERIFIED, from memory: the CA/Browser Forum ballot SC-081v3 ("Introduce Schedule of Reducing Validity and Data Reuse Periods") cuts the longest allowed life of a TLS certificate in steps: 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 2029. Search results show the ballot exists and that vendors write about "6-month" and "47-day" certificates; I did not read the numbers on the page.
-- Search results show Google published a plan for quantum-safe HTTPS certificates in Chrome (Google security blog, 27 Feb 2026, "Cultivating a robust and efficient quantum-safe HTTPS"). Its contents: UNVERIFIED.
-- **To do before the first deploy:** read those two pages (`cabforum.org`, ballot SC-081v3; the Google post above) and replace this block with what they say. Dates move.
+**What is confirmed (read 6 Dec 2026).** The pages were read with the fetch tool, which returned stored copies dated 5 to 6 Dec 2026. Quotation marks below are the exact strings it returned. Re-read the pages before a deploy; the dates move.
+- **The reel's P-256 date is real.** The Chrome Root Program posted on 4 Dec 2026 in the CCADB public group: "starting at 00:00:00 UTC on March 15, 2027, Chrome plans to block TLS server authentication certificates" when "any CA certificate in the chain has an ECDSA P-256 (secp256r1) key", expected in Chrome "164 and higher". It is the certificate authority's key that is blocked, not ours: "Subscriber keys are not affected at this time." A site whose chain has a P-256 CA key "should work with their CA or hosting provider to acquire and install a replacement certificate before March 15, 2027". The same post "strongly encourage[s]" moving server keys away from ECDSA P-256 and adopting the hybrid key agreement X25519MLKEM768.
+- **Post-quantum certificates: no date yet.** The same post says "Chrome's plan for quantum-resistant HTTPS is Merkle Tree Certificates (MTCs)" and "We expect to accelerate this plan due to these recent events." It gives no production date. The reel's "2027" is therefore UNVERIFIED as a date.
+- **Shorter certificate life is real.** CA/Browser Forum ballot SC-081v3 (cabforum.org, 11 Apr 2025): the longest allowed life of a TLS certificate falls from 398 days to 47 days, "starting in March 2026 and concluding in March 2029"; all its voting requirements are marked met (25 of 30 certificate issuers YES, 0 NO). The ballot page gives only those two end points. The steps come from DigiCert's page about the ballot (a vendor page, not the ballot): 200 days from 15 March 2026, 100 days from 15 March 2027, 47 days from 15 March 2029. This matches what I remembered earlier.
+- **Not read:** Google's own post "Cultivating a robust and efficient quantum-safe HTTPS" (27 Feb 2026), which the Chrome post refers to, and Chrome's test root store for MTCs.
 
 **What does not depend on the dates.** Certificate lifetimes are getting shorter, so a certificate installed by hand will expire unnoticed. NutriTale must never rely on one.
 
@@ -129,11 +130,72 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 1. The host issues and renews the certificate by itself. Read the host's own page and write down how (name of the feature, who renews, how many days before expiry). Not found = do not use that host for the API.
 2. No certificate or private key in git, in the app, or in chat.
 3. After a custom domain is pointed at the host, open it and confirm the padlock and the certificate's end date. Do it again after a month.
-4. Ask or read which key type the host's certificate uses (ECDSA P-256, other ECDSA, or RSA) and whether the host says it covers the 2027 changes. UNKNOWN until read; write the answer in `SECURITY_AUDIT.md`.
+4. Check the certificate chain for an ECDSA P-256 CA key (Chrome blocks such chains from 15 March 2027, see above). Also ask or read which key type the host's own certificate uses and whether the host says it covers the 2027 changes. UNKNOWN until read; write the answer in `SECURITY_AUDIT.md`. How to read a chain is in section 10.4.
 5. Set an alert that warns before a certificate expires (any monitor that checks the end date; none chosen, free option UNKNOWN).
 6. HTTP goes to HTTPS, HSTS is on, and `curl -sI` against the real address shows both (also section 3, G10).
 7. The phone app does not pin certificates in V1. Pinning breaks every time a certificate rotates, and rotation is about to get more frequent.
-8. Record the date of the check and the host's answers in `SECURITY_AUDIT.md`, and re-read the two sources if more than a few months have passed.
+8. Record the date of the check and the host's answers in `SECURITY_AUDIT.md`, and re-read the sources if more than a few months have passed.
+9. The host offers the hybrid post-quantum key exchange X25519MLKEM768, in the host's own words (section 10).
 
-**CONFIRM? (`CLAUDE.md` is the owner's file, so this is a proposal, not a rule):** add one line to its working rules: "Before choosing or moving a host, or deploying, run the certificate checklist in `docs/SECURITY_PLAN_V1.md` section 9 and ask the owner before the deploy."
+**CONFIRM? (`CLAUDE.md` is the owner's file, so this is a proposal, not a rule):** add one line to its working rules: "Before choosing or moving a host, or deploying, run the certificate and post-quantum checklist in `docs/SECURITY_PLAN_V1.md` sections 9 and 10 and ask the owner before the deploy."
+
+## 10. Post-quantum security in every app we build (standing rule)
+
+**Owner request (6 Dec 2026, evening):** use this security in the apps we build. Earlier he said to use "these two keys" every time. I read that as the two items on the last screenshot he sent: **ML-KEM** and **ML-DSA**. **CONFIRM?** if he meant something else.
+
+### 10.1 What happened (read 6 Dec 2026)
+
+1. **The headline is real.** The Hacker News (dated 3 Dec 2026) and CSO Online (3 Dec 2026) both report that on 2 Dec 2026 the NSA told owners, operators and vendors of National Security Systems to "immediately accelerate" their move to post-quantum cryptography. A joint statement the same day by the NSA, the Office of the National Cyber Director and CISA says the advances "do not present an immediate and widespread threat to that cryptography". The Hacker News lists eight companies that backed the guidance: Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle. I read the two news articles, not the NSA's own pages. At source: UNVERIFIED.
+2. **"AI broke encryption" is not what the sources say.** The NSA "named neither the companies nor the affected algorithms" (CSO). No algorithm is confirmed broken. One cryptographer, Filippo Valsorda, wrote that 256-bit curves are "likely broken or much weaker than previously thought"; CSO says the NSA has not confirmed that. The Hacker News says Anthropic's published papers concern the maths behind ML-KEM and ML-DSA and that a review group judged the practical impact on those standards small for now (one source, not checked).
+3. **What the NSA asks, as CSO describes it:** take an inventory of cryptography, flag "elliptic curves other than P-384 or P-521 for ECDH or ECDSA, EdDSA", assess risk, then triage and fix.
+
+### 10.2 The two items (NIST, 13 Aug 2024, nist.gov)
+
+- **ML-KEM (FIPS 203): the key exchange.** How two computers agree on a secret key for a connection. NIST: "intended as the primary standard for general encryption". It protects traffic that someone records today and tries to open later. On the web it is used together with the classic X25519 as a "hybrid", named **X25519MLKEM768**.
+- **ML-DSA (FIPS 204): the signature.** Proves who made something. FIPS 205 (SLH-DSA) is the backup signature.
+- NIST on when to start: "We encourage system administrators to start integrating them into their systems immediately."
+
+### 10.3 What it means for each part of our apps
+
+| Part | Today | Rule |
+|---|---|---|
+| Connection key exchange (ML-KEM), browser or phone to host | Done by the host's TLS, not by our code. Browsers that offer X25519MLKEM768 by default (Cloudflare docs): Chrome 131+, Firefox 132+ on desktop and 145+ on Android, Safari 26+. Vercel says it has had it on by default for inbound traffic since 7 Nov 2025. Render: UNKNOWN. | The host must offer it. Read the host's page and quote it (section 9, item 9). |
+| The API's own connections (to Atlas) | Node 22 and 24 offer it, Node 20 does not (a developer's test post; Vercel says the same). Here: Node v22.23.5 with OpenSSL 3.5.9. **Checked locally:** a server set to accept only X25519MLKEM768 completed a handshake with Node's default client; a client limited to classic X25519 was refused. That tests Node, not Atlas. Whether Atlas accepts it: UNKNOWN. | Run Node 22 or newer. `node -p process.versions.openssl` must say 3.5 or higher. |
+| Signatures (ML-DSA) | The API signs access tokens with HS256, a shared secret (HMAC), not a public-key signature. **Checked:** a search found no RSA, ECDSA, EdDSA, key-pair or signing code in `apps/api`, `apps/mobile`, `apps/web` or `packages` (6 Dec 2026, branch `fix/security-v1a`). So ML-DSA has nothing to replace today. | Do not swap HS256 for a public-key scheme "because of quantum". If a feature needs a public-key signature (another service checking tokens, signed webhooks, signed app updates), stop and ask the owner. ML-DSA support in Node and Expo libraries: UNKNOWN. Never use home-made or unreviewed crypto packages. |
+| Public certificates (the padlock) | Not our choice. Chrome's plan is MTCs with no production date (section 9). Vercel's page says no publicly trusted post-quantum certificates exist yet and expects wider availability in 2027. | Section 9: automatic renewal, and no ECDSA P-256 CA key in the chain by 15 March 2027. |
+| Passwords and stored tokens | Argon2id, SHA-256 hashes of refresh tokens, HMAC-SHA256 for log names. None is public-key cryptography, which is what the Chrome and NSA notices are about. The sources I read do not mention them. I changed nothing. | Keep as they are. Re-check if a source says otherwise. |
+| Phone app | Uses the phone's own network layer. Whether it offers X25519MLKEM768: UNKNOWN. No certificate pinning (section 9, item 7). | Write no crypto in the app. Tokens in `expo-secure-store` (section 5). |
+| Web app on a host | The host does TLS. Same as the first row. | Same as the first row. |
+| Cortex Synapse and client websites (Lovable, Supabase) | Certificates and TLS belong to those platforms. Reading their settings for Cortex Synapse needs Tony's accounts, so say so and wait. | Record each site's result in its own notes. A public browser-side check exists (Cloudflare Radar, post-quantum page); how to use it: UNVERIFIED, not run here. |
+
+### 10.4 The standing rule: run this every time we build, host or move an app
+
+1. **Inventory.** List every place the app uses public-key crypto (signing, key exchange, certificates). Today: none in our own code. Re-run the search when a feature touches tokens, webhooks, payments, uploads or app updates:
+   `grep -rnE "RS256|ES256|PS256|EdDSA|generateKeyPair|createSign|createVerify|importSPKI|importPKCS8|createECDH|subtle\.(sign|verify|generateKey)" apps packages --include=*.ts --include=*.tsx --exclude-dir=node_modules`
+2. **Runtime.** Node 22 or newer.
+3. **Host.** Offers X25519MLKEM768, written down in the host's own words. If it does not: write "not offered" in `SECURITY_AUDIT.md` and ask the owner (move host, or accept for now).
+4. **Chain.** No ECDSA P-256 CA key before 15 March 2027. To read a chain: `openssl s_client -connect HOST:443 -showcerts`, then run `openssl x509 -noout -text` on each CA certificate in it and read the line `ASN1 OID`: `prime256v1` is P-256, `secp384r1` is P-384. **Checked:** the reading step on two throw-away test certificates (P-256 printed `prime256v1`, P-384 printed `secp384r1`). **UNABLE:** against a live host, there is no outbound access here.
+5. **Key exchange test from outside.** `openssl s_client -connect HOST:443 -groups X25519MLKEM768` needs OpenSSL 3.5 or newer on the machine that runs it. The one here is 3.0.13, so I could not try it. What the output says when it works: UNVERIFIED.
+6. **No new public-key signature, new curve or custom crypto without the owner's yes.** If one is forced, the NSA advisory (as CSO describes it) flags curves other than P-384 or P-521, so P-256 is not the one to pick.
+7. **Record** the date and the answers in `SECURITY_AUDIT.md`. Re-read the sources every few months: the NSA notice is days old and this is moving fast.
+
+### 10.5 Not done and not checked
+
+- Nothing in the code needed to change for this (rows 3 and 5 of the table). No code was touched.
+- Not read: the NSA's own statement and advisory, Google's February 2026 Chrome post, Chrome's test MTC store.
+- UNKNOWN: post-quantum support at Render, Atlas, Lovable and Supabase, and in the phone's network layer.
+- **CONFIRM?** the meaning of "two keys" (top of this section).
+- **CONFIRM?** the proposed `CLAUDE.md` line (section 9).
+
+### Sources (read 6 Dec 2026)
+
+- Chrome Root Program, "Chrome will soon block certificate chains that include P-256 CA keys", 4 Dec 2026: groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o
+- CA/Browser Forum, ballot SC-081v3: cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/
+- DigiCert, "TLS certificate lifetimes will officially reduce to 47 days": digicert.com/blog/tls-certificate-lifetimes-will-officially-reduce-to-47-days
+- The Hacker News, "NSA Urges Immediate Post-Quantum Migration After Undisclosed AI Cryptography Discoveries", 3 Dec 2026: thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html
+- CSO Online, "NSA urges immediate post-quantum shift after AI labs report cryptography breakthroughs", 3 Dec 2026: csoonline.com/article/4256210/nsa-urges-immediate-post-quantum-shift-after-ai-labs-report-cryptography-breakthroughs.html
+- NIST, "NIST releases first 3 finalized post-quantum encryption standards", 13 Aug 2024: nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards
+- Cloudflare, post-quantum support page: developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/
+- Vercel, "Vercel's response to the NSA guidance on post-quantum cryptography": vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography
+- dev.to user daan_acohen, "Is your Node.js app quantum-safe? Tracing PQC in TLS connections" (a developer's test, not an official source): dev.to/daan_acohen/is-your-nodejs-app-quantum-safe-tracing-pqc-in-tls-connections-10b8
 
