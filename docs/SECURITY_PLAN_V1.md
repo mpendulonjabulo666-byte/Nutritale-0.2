@@ -54,7 +54,7 @@ Four commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`, and `4ec8eab
 | G12 | **Dependencies (S10).** `npm audit`: 8 in the whole repo, the critical one (cross-spawn) is described as a Windows problem, all in `expo`, `eslint`, `shadcn` trees. `npm audit fix --dry-run` says fixes exist. | Build tooling, not shipped to users. | Apply `npm audit fix` on a branch and test the phone build on the owner's phone. It touches the Expo tree, so it was not applied. Turn on GitHub's dependency alerts (owner to-do 3). | NEEDS YOUR YES (phone test) | CONFIRM? |
 | G13 | **No automatic checks on push.** `main` has no CI workflow, no `SECURITY.md`, no dependency bot. | The push checklist in `CLAUDE.md` depends on a person remembering. | A workflow that runs typecheck, tests, lint, `npm audit` and the hidden-character scan, with its actions pinned to full commit hashes. I did not write the file: the current action versions and hashes are UNKNOWN from here. Until then, `bash scripts/security-check.sh` (on `fix/security-v1a`) runs the push checks by hand and prints DONE, FAILED or UNABLE per line. | Pushing | WAITING |
 | G14 | **Personal data and the law.** The API stores email, first name, market, locale, allergens and diets. Allergens and diets may count as health information. | South African privacy law (POPIA) has stricter rules for health information. As far as I know, section 26; UNVERIFIED. I am not a lawyer. | Read the Act or ask the Information Regulator before real users. Needed anyway: a privacy policy page, and `DELETE /me` must wipe every new collection that holds user data (a test per collection). | Owner | UNKNOWN |
-| G15 | **The 5xx error handler logs the whole error object (S12).** | Library errors can carry values, for example a MongoDB duplicate-key message names the key value. Clients never see it; only the host's log does. The known email duplicate-key is already a 409. Found by the `code-checker` agent, 6 Dec 2026. | Log the error name, code, request id and stack frames, not the message line. It makes 5xx harder to debug, so it is your call. | Owner | CONFIRM? |
+| G15 | **The 5xx error handler logs the whole error object (S12).** | Library errors can carry values, for example a MongoDB duplicate-key message names the key value. Clients never see it; only the host's log does. The known email duplicate-key is already a 409. Found by the `code-checker` agent, 6 Dec 2026. | Done on `fix/security-v1a`, commit `f02e062`, after your "yes continue" of 6 Dec: the log now has the error name, code, request id and stack frames, not the message line. 7 new tests, mutation-checked; evidence in `SECURITY_AUDIT.md` 3.5. It is one commit: revert it if you want the message back, at the cost of the leak risk. Not pushed, not merged. | Owner (push and merge) | DONE (local), NEEDS YOUR YES to push |
 
 ## 4. G1: three ways to let a hosted API reach Atlas (CONFIRM?)
 
@@ -96,7 +96,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 6. **CONFIRM?** Email service for verification and reset (G5, G6).
 7. **NEEDS YOUR YES.** Try `npm audit fix` on a branch and test the phone build (G12).
 8. Ask a person who knows POPIA about allergen and diet data before real users (G14).
-9. **CONFIRM?** Change what the 5xx handler logs (G15).
+9. **DONE (local).** The 5xx handler no longer logs the message (G15), commit `f02e062` on `fix/security-v1a`. It goes out with the push in item 1.
 
 ## 7. If a secret leaks (copy this before you need it)
 
@@ -139,7 +139,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 8. Record the date of the check and the host's answers in `SECURITY_AUDIT.md`, and re-read the sources if more than a few months have passed.
 9. The host offers the hybrid post-quantum key exchange X25519MLKEM768, in the host's own words (section 10).
 
-**CONFIRM? (`CLAUDE.md` is the owner's file, so this is a proposal, not a rule):** add one line to its working rules: "Before choosing or moving a host, or deploying, run the certificate and post-quantum checklist in `docs/SECURITY_PLAN_V1.md` sections 9 and 10 and ask the owner before the deploy."
+**Added to `CLAUDE.md` working rules as rule 6 on this branch** (after your "yes continue" of 6 Dec; one local commit, not pushed; edit or delete it if you do not want it, it is your file): "Before choosing or moving a host, or deploying, run the certificate and post-quantum checklist in `docs/SECURITY_PLAN_V1.md` sections 9 and 10 and ask the owner before the deploy."
 
 ## 10. Post-quantum security in every app we build (standing rule)
 
@@ -189,7 +189,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 - Not read: the NSA's own statement and advisory, Google's February 2026 Chrome post, Chrome's test MTC store.
 - UNKNOWN: post-quantum support at Render, Atlas, Lovable and Supabase, and in the phone's network layer.
 - **CONFIRM?** the meaning of "two keys" (top of this section).
-- **CONFIRM?** the proposed `CLAUDE.md` line (section 9).
+- The `CLAUDE.md` line (section 9) is added as rule 6 on this branch, local only. Remove it if you do not want it.
 
 ### Sources (read 6 Dec 2026)
 
