@@ -29,12 +29,13 @@ Code reviewed: the whole `apps/api/src` on branch `fix/j07a` (the J07 accounts, 
 
 ## 2. Fixed on branch `fix/security-v1a` (DONE, not pushed)
 
-Four commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`, and `4ec8eab` which adds `scripts/security-check.sh` and records the agents' independent re-run, `SECURITY_AUDIT.md` section 3.4). Tests: 129 passed, 4 skipped (was 109). Each fix was broken on purpose to prove its test fails without it. The Postman collections 1, 2 and 4 pass through the real server (146, 156 and 82 assertions, 0 failed).
+Six commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`, `4ec8eab` which adds `scripts/security-check.sh` and records the agents' independent re-run in `SECURITY_AUDIT.md` section 3.4, `f02e062` which is the S12 fix, and `a59a9f2` which records it in section 3.5). Tests: 136 passed, 4 skipped (was 109; re-run 7 Dec 2026). Each fix was broken on purpose to prove its test fails without it. The Postman collections 1, 2 and 4 pass through the real server (146, 156 and 82 assertions, 0 failed).
 
 1. **S6 no-store.** Every response says `Cache-Control: no-store`; ETags are off. Token and profile responses can no longer be kept by a browser, proxy or CDN.
 2. **S7 per-account login limit.** 10 attempts per email per 15 minutes, on top of the per-IP limit. Before: 15 wrong passwords in a row, then the right one worked. After: 10 answers, then 429 even for the right password, until the window ends. Parallel guesses are counted too. Unknown emails are counted the same way, so the 429 does not reveal whether an account exists. **CONFIRM?** The price: someone who knows your email can block your login for up to 15 minutes. The numbers are two constants in `apps/api/src/http/failureThrottle.ts` (`DEFAULT_LOGIN_THROTTLE`).
 3. **S8 delete-account guesses.** 5 wrong passwords per user per 15 minutes on `DELETE /me`.
 4. **S9 security events (partly).** One JSON line on stderr for: failed login, blocked login, refresh-token reuse, wrong password on delete, blocked delete, account deleted. Each carries a request id and an internal user id, or for login a keyed hash of the email. Never the email, a password, a token or an IP address. Not stored anywhere yet (G8).
+5. **S12 server-error log (G15).** The 5xx handler now logs one JSON line with the event name, request id, error name, error code (cut to 64 characters) and at most 8 stack frames. It no longer logs the message line, which library errors can fill with user values. 7 new tests, including one for a multi-line message that tried to pass user text off as stack frames. Evidence: `SECURITY_AUDIT.md` section 3.5.
 
 ## 3. Open gaps, highest risk first
 
