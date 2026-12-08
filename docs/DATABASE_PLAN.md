@@ -136,6 +136,8 @@ Each step names its finish line. A step is DONE only when its tests ran and pass
 | DB-10 | V2: NutriGraphAPI lookups in `product_lookups`, 24-hour TTL | Legal page read by the owner | Later |
 | DB-11 | V2: stores | D5 closed; shop coverage tested for Newcastle | Later |
 
+Free Python scripts for the repeating jobs (recipe census, field checks, photo quality gate) are planned in `docs/PYTHON_TOOLING_PLAN.md` (DRAFT, nothing built).
+
 ## 8. What the owner has to do or decide
 
 1. Email the MRC SAFOODS unit for written terms (an agent can draft it).
