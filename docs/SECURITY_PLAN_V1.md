@@ -57,17 +57,23 @@ Six commits on top of `fix/j07a` (`3583f3f`, `b020035`, `d1c3d85`, `4ec8eab` whi
 | G14 | **Personal data and the law.** The API stores email, first name, market, locale, allergens and diets. Allergens and diets may count as health information. | South African privacy law (POPIA) has stricter rules for health information. As far as I know, section 26; UNVERIFIED. I am not a lawyer. | Read the Act or ask the Information Regulator before real users. Needed anyway: a privacy policy page, and `DELETE /me` must wipe every new collection that holds user data (a test per collection). | Owner | UNKNOWN |
 | G15 | **The 5xx error handler logs the whole error object (S12).** | Library errors can carry values, for example a MongoDB duplicate-key message names the key value. Clients never see it; only the host's log does. The known email duplicate-key is already a 409. Found by the `code-checker` agent, 6 Dec 2026. | Done on `fix/security-v1a`, commit `f02e062`, after your "yes continue" of 6 Dec: the log now has the error name, code, request id and stack frames, not the message line. 7 new tests, mutation-checked; evidence in `SECURITY_AUDIT.md` 3.5. It is one commit: revert it if you want the message back, at the cost of the leak risk. Not pushed, not merged. | Owner (push and merge) | DONE (local), NEEDS YOUR YES to push |
 
-## 4. G1: three ways to let a hosted API reach Atlas (CONFIRM?)
+## 4. G1: ways to let a hosted API reach Atlas (CONFIRM?)
+
+**In plain words.** Atlas only answers computers whose address is on its allow-list. Today the list has one address. When the API runs on a server, that server's address must be on the list, or the API cannot reach the database. G1 is the choice of how to do that safely. Facts below were read on 8 Dec 2026 from stored copies of the pages (a copy can be days old); prices are in the currency the page used.
 
 I have not picked one for you. Nothing here is changed in Atlas.
 
 | Option | What it means | Cost | Risk |
 |---|---|---|---|
-| A. Open the Atlas list to everyone (0.0.0.0/0) | The API on Render's free instance can connect from any address. | Free | The database password becomes the only gate. Needs a long random password for `nutritale_app`, TLS only, and no other user with broad rights besides the admin one that the app never uses. The audit's own checklist row says "no allow-everyone entry", so this breaks that rule on purpose. |
-| B. Dedicated outbound IP on the host | One fixed address; Atlas lists only that. Render's page says dedicated outbound IPs can be added to a workspace. | Price and plan UNKNOWN | Safest of the three. Spending: NEEDS YOUR YES. |
+| A. Open the Atlas list to everyone (0.0.0.0/0) | The API on Render's free instance can connect from any address. | Free | The database password becomes the only gate. MongoDB's own blog says 0.0.0.0/0 "represents the single most dangerous configuration in database security" (stored copy dated 21 Nov 2026). Needs a long random password for `nutritale_app`, TLS only, and no other user with broad rights besides the admin one that the app never uses. The audit's own checklist row says "no allow-everyone entry", so this breaks that rule on purpose. |
+| B. Dedicated outbound IP on Render | One fixed address; Atlas lists only that. | Render's docs: needs a Pro workspace plan or higher, and each IP set (3 addresses) is billed monthly. Render's pricing page: Pro is "$25/mo" plus compute, dedicated IPs are "$100 per month for each IP set". So about $125 a month before any compute. Rand not checked. | Safest on Render, and far above the R230 a month in your own hosting plan. Spending: NEEDS YOUR YES. |
 | C. Allow Render's published ranges for the region | Atlas lists the ranges, not everyone. | Free | The ranges are shared by every Render customer in the region and can change. Read the page for the real list: UNKNOWN. |
+| D. Run the API on your own Hetzner server (your plan) and allow that server's one address | A rented server has its own fixed address. Atlas lists only that. Atlas allows up to 200 entries (Atlas docs). | The server you already planned: Hetzner CX33 is €8.49 a month excluding VAT and excluding IPv4 (Hetzner price page, from 15 Jun 2026); a trade article adds €0.50 for IPv4, so €8.99. At €1 = R18.59 (a copy dated 27 Oct 2026, not today's rate) that is about R167, inside the R230 budget. | Two checks before relying on it. (1) Availability: Hetzner's own page copy says the CX33 is "currently unavailable", and the trade article (checked 20 Oct 2026) says all Cost-Optimized plans showed a disabled Create button; UNKNOWN today. (2) Distance: those plans exist only in Nuremberg, Falkenstein and Helsinki, and your Atlas cluster is in Cape Town, so every database call crosses continents; delay not measured here. Also you run the server's own security: firewall, updates, SSH keys. |
+| E. Put MongoDB on the same server and drop Atlas | Nothing outside reaches the database, so there is no allow-list to widen. | No Atlas; same server | You do backups and updates yourself. The server's 8 GB RAM would be shared with the app and the AI model (your hosting plan). Bigger change; not researched further. |
 
-My reading: while there are no real users, none of A to C is urgent. Decide before the first deploy that touches Atlas. If the choice is "free only", A with the controls above is the only free route I found. That is an opinion, not a finding.
+My reading (an opinion, not a finding): none of this is urgent while there are no real users; decide before the first deploy that touches Atlas. A needs the most care and MongoDB itself warns against it. B costs many times your budget. If the app stays on Atlas, D fits your own plan and costs nothing extra, once the server type and the distance are checked. E removes the question but is a bigger decision.
+
+Sources for this section (stored copies read 7 to 8 Dec 2026): render.com/docs/dedicated-ips; render.com/pricing; docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/; hetzner.com/cloud/cost-optimized; bitdoze.com/hetzner-cloud-cost-optimized-plans/ (a trade site, checked 20 Oct 2026); mongodb.com/company/blog/innovation/stop-a-dangerous-database-security-mistake-wildcard-ips; mongodb.com/docs/atlas/security/ip-access-list/; wise.com/gb/currency-converter/eur-to-zar-rate (copy dated 27 Oct 2026). The Atlas pages do not mention free (M0) clusters, so whether the free cluster has any extra limit on the allow-list is UNKNOWN.
 
 ## 5. Rules for new routes and for the apps
 
@@ -92,7 +98,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 1. **NEEDS YOUR YES.** Push `fix/security-v1a` yourself. Before each push run `bash scripts/security-check.sh` (it is on `fix/security-v1a`; copy it to the other branches or run it from there) and read `git diff --staged` for each commit (CLAUDE.md steps 1 to 5). Also push `fix/j07a` first, because the security branch is built on it. On 6 Dec 2026 the script found no FAILED line on any of the four local branches (`SECURITY_AUDIT.md` section 3.4).
 2. **CONFIRM?** The login limit (10 per 15 minutes) and the delete limit (5 per 15 minutes): keep or change.
 3. **NEEDS YOUR YES.** On GitHub, in the repository settings: turn on secret scanning with push protection, dependency alerts, private vulnerability reporting, and a rule that `main` needs a pull request. UNVERIFIED: the menu names, GitHub moves them. Turn on two-step sign-in for GitHub, Atlas and the host.
-4. **NEEDS YOUR YES.** Decide G1 (A, B or C) before the first deploy.
+4. **NEEDS YOUR YES.** Decide G1 (A, B, C, D or E in section 4) before the first deploy.
 5. **NEEDS YOUR YES.** When the real `nutritale_app` password and `JWT_SECRET` are made: generate them with the command in `.env.example`, keep them in the host's secret settings and a password manager, never in chat or git. If one was ever pasted anywhere public, rotate it (`CLAUDE.md` step 2).
 6. **CONFIRM?** Email service for verification and reset (G5, G6).
 7. **NEEDS YOUR YES.** Try `npm audit fix` on a branch and test the phone build (G12).
@@ -144,7 +150,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 
 ## 10. Post-quantum security in every app we build (standing rule)
 
-**Owner request (6 Dec 2026, evening):** use this security in the apps we build. Earlier he said to use "these two keys" every time. I read that as the two items on the last screenshot he sent: **ML-KEM** and **ML-DSA**. **CONFIRM?** if he meant something else.
+**Owner request (6 Dec 2026, evening):** use this security in the apps we build. Earlier he said to use "these two keys" every time. I read that as the two items on the last screenshot he sent: **ML-KEM** and **ML-DSA**. **Confirmed by the owner on 8 Dec 2026: yes, those two.** The rule below stands as written. ML-DSA still has nothing to replace in our code (access tokens use HS256, a shared secret), so it is a watch item, not a change.
 
 ### 10.1 What happened (read 6 Dec 2026)
 
@@ -189,7 +195,7 @@ My reading: while there are no real users, none of A to C is urgent. Decide befo
 - Nothing in the code needed to change for this (rows 3 and 5 of the table). No code was touched.
 - Not read: the NSA's own statement and advisory, Google's February 2026 Chrome post, Chrome's test MTC store.
 - UNKNOWN: post-quantum support at Render, Atlas, Lovable and Supabase, and in the phone's network layer.
-- **CONFIRM?** the meaning of "two keys" (top of this section).
+- "Two keys" means ML-KEM and ML-DSA: confirmed by the owner on 8 Dec 2026.
 - The `CLAUDE.md` line (section 9) is added as rule 6 on this branch, local only. Remove it if you do not want it.
 
 ### Sources (read 6 Dec 2026)
