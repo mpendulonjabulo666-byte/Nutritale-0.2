@@ -96,8 +96,16 @@ const REQUIRED: readonly (keyof Provenance)[] = [
   'updatedAt',
 ];
 
+/**
+ * True only for a real calendar date in YYYY-MM-DD form. Date.parse alone is
+ * not enough: JavaScript rolls '2026-02-31' over to 3 March instead of
+ * rejecting it, so the parts must survive a round trip unchanged.
+ */
 function isIsoDate(v: unknown): boolean {
-  return typeof v === 'string' && ISO_DATE.test(v) && !Number.isNaN(Date.parse(v));
+  if (typeof v !== 'string' || !ISO_DATE.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
 /**

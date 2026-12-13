@@ -118,6 +118,21 @@ describe('provenanceProblems catches planted faults', () => {
     expect(p).toContain("unknown market 'FR'");
   });
 
+  it('flags calendar dates that do not exist', () => {
+    const p = provenanceProblems({ ...good, retrievedAt: '2026-02-31', updatedAt: '2026-04-31' });
+    expect(p).toContain('retrievedAt is not YYYY-MM-DD');
+    expect(p).toContain('updatedAt is not YYYY-MM-DD');
+    expect(provenanceProblems({ ...good, retrievedAt: '2027-02-29' })).toContain(
+      'retrievedAt is not YYYY-MM-DD',
+    );
+  });
+
+  it('accepts real edge dates, including a leap day', () => {
+    expect(
+      provenanceProblems({ ...good, retrievedAt: '2028-02-29', updatedAt: '2026-12-31' }),
+    ).toEqual([]);
+  });
+
   it('flags a trust rank that differs from its source', () => {
     expect(provenanceProblems({ ...good, trustRank: 3 })).toContain(
       'trustRank 3 differs from source rank 1',
