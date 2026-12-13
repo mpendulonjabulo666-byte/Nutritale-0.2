@@ -20,7 +20,7 @@ Labels: **Checked** = read on the source's own page or in this repository on the
 
 - MongoDB is the database (D1). Hosting rule: free tiers first, database on MongoDB Atlas (D14). One Atlas project "Nutritale" with a least-privilege user `nutritale_app` (`readWrite` on `nutritale`), per `ARCHITECTURE_AUDIT.md`. Free-tier limits: UNKNOWN there and UNVERIFIED in D14. Read Atlas's free-tier page before any import.
 - `apps/api` on `main` is a skeleton: `/health`, env validation, security middleware. The README says no database is connected.
-- `packages/catalogue-search` holds the search ladder and an in-memory seed of 80 entries (counted by `id:` lines, duplicates not checked). The `Ingredient` type has `id`, `names` per locale, `category`, `aliases` and `substitutes`. It has **no source, licence or trust fields**.
+- `packages/catalogue-search` holds the search ladder and an in-memory seed of 45 entries plus 35 substitute links (corrected 13 Dec 2026: the earlier "80 entries" counted every `id:` line, and substitute links use `id:` too; all 45 entry ids are distinct). The `Ingredient` type has `id`, `names` per locale, `category`, `aliases` and `substitutes`. It has **no source, licence or trust fields**.
 - `packages/markets` holds country data for ZA, GB and US as code (D12).
 - Not on `main`: a local branch `fix/j07a` has users and sessions repositories with a MongoDB implementation. Its own README says it was never run against a database. UNVERIFIED.
 - No food, recipe or pantry collection exists anywhere.
