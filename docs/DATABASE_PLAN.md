@@ -106,6 +106,7 @@ Page copies read in the planning sessions were dated between 22 Oct and 5 Dec 20
 | NutriGraphAPI | Barcode lookups | V2 | Free tier 1,000 calls a month. Paid plans start at $399 a month. Their site says cache up to 24 hours. Legal page UNREAD. | UNKNOWN. The owner reads it in a browser. |
 | OpenStreetMap, Overture Places, Google Places | Store locations | V2 | OSM: ODbL. Overture: mostly CDLA Permissive 2.0. Google: `place_id` may be cached; latitude and longitude only up to 30 days; not for use with a non-Google map. South African shop coverage: UNKNOWN. | D5 OPEN |
 | Photos | Recipe images | V1 | Per provider and per file. | D11 OPEN |
+| SA labelling regulations (Department of Health, Government Gazette on gov.za) | The legal list of common allergens for South Africa, read by a person, never imported as data | V1 | gov.za terms: non-commercial informational or reference use; commercial use needs written permission from GCIS. robots.txt does not block the PDFs. Fetched 14 Dec 2026 by `tools/fetch_source.py`: GN R2986 of 31 Jan 2023 (`.../202301/47965rg11535gon2986.pdf`, sha256 `e6f590d1bc3f5927...`), GN R3287 of 14 Apr 2023 (`.../202304/48428rg11572gon3287.pdf`, sha256 `8c78a431d2c2ee53...`), GN R3320 of 21 Apr 2023 (`.../202304/48445rg11574gon3320.pdf`, sha256 `1f17d93e900d156d...`); base `https://www.gov.za/sites/default/files/gcis_document`. | Drafts for comment: R2986 and R3320 say so in their preamble; R3287 by its gov.za title ("Comments invited"). Owner confirms the list before it enters data. |
 
 ### Rules for using the open recipe pool, if the owner chooses to
 
@@ -141,7 +142,7 @@ Free Python scripts for the repeating jobs (recipe census, field checks, photo q
 ## 8. What the owner has to do or decide
 
 1. Email the MRC SAFOODS unit for written terms (an agent can draft it).
-2. Find the official R146 text. The South African allergen list is UNVERIFIED: the sources disagree between 8 and 9 groups.
+2. Confirm the South African allergen list. Checked 14 Dec 2026 (`.agent-reports/allergen-source-check.md`): the three 2023 drafts (R2986, R3287, R3320) all define "common allergen" as 9 groups: egg, cow's milk, crustaceans, molluscs, fish, peanuts, soybeans, tree nuts and significant cereals (wheat, rye, barley, oats and their hybrids), "and includes sulphites" (declared above 10 mg/kg); goat's milk is labelled the same way (draft regulation 38(2)). Each draft repeals R146 of 2010 and says it enters into force "24 months after the date of publication thereof"; R3287 and R3320 also withdraw R2986. No final version was found (search of gov.za and health.gov.za, 14 Dec 2026), so R146 of 2010 is taken as still in force: UNVERIFIED, and the R146 text itself has not been fetched. The old "8 or 9" disagreement may be R146 listing crustaceans and molluscs as one group: UNVERIFIED until R146 is read. Nothing enters the data until the owner confirms.
 3. Read NutriGraphAPI's legal page in a browser and say what it allows about storing data. Keep the key out of chat and out of GitHub.
 4. Read Open Food Facts's full terms (D8).
 5. Count the recipes in the legacy app's database.
