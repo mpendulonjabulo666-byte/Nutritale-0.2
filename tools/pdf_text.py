@@ -21,7 +21,28 @@ import zlib
 from pathlib import Path
 from typing import List
 
-STREAM = re.compile(rb"<<(.*?)>>\s*stream\r?\n(.*?)\r?\nendstream", re.S)
+# Each stream is read with the header of its own object only: from the
+# nearest "N G obj" before "stream" up to "stream". Matching "<<...>>" lazily
+# from anywhere could start in an earlier object (an image) and skip the text.
+OBJ_START = re.compile(rb"\d+\s+\d+\s+obj\b")
+STREAM_KEYWORD = re.compile(rb"stream\r?\n")
+
+
+def streams(data: bytes):
+    """Yield (header, raw body) for each stream object."""
+    for match in STREAM_KEYWORD.finditer(data):
+        if data[match.start() - 3:match.start()] == b"end":
+            continue
+        starts = [m.end() for m in OBJ_START.finditer(data, max(0, match.start() - 4096), match.start())]
+        if not starts:
+            continue
+        header = data[starts[-1]:match.start()]
+        end = data.find(b"endstream", match.end())
+        if end < 0:
+            continue
+        yield header, data[match.end():end]
+
+
 TOKEN = re.compile(
     rb"\((?:\\.|[^\\)])*\)"           # literal string (one level; nested parens handled below)
     rb"|<[0-9A-Fa-f\s]*>"             # hex string
@@ -113,11 +134,12 @@ def text_from_content(content: bytes) -> str:
 
 def pdf_text(data: bytes) -> str:
     chunks: List[str] = []
-    for header, body in STREAM.findall(data):
+    for header, body in streams(data):
         if b"/Image" in header or b"/FlateDecode" not in header:
             continue
         try:
-            content = zlib.decompress(body)
+            # decompressobj ignores the line break (if any) before "endstream"
+            content = zlib.decompressobj().decompress(body)
         except zlib.error:
             continue
         if b"BT" not in content or b"ET" not in content:

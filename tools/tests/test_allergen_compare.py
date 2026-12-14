@@ -88,6 +88,15 @@ class PdfTextTest(unittest.TestCase):
                + stream + b"\nendstream\nendobj\n%%EOF\n")
         self.assertEqual(pdf_text.pdf_text(pdf), "common allergen\negg, fish")
 
+    def test_text_stream_after_an_image_object_is_read(self):
+        # Planted fault: scanned Gazette pages put an image XObject before the
+        # hidden text layer; the reader must not mix the two objects' headers.
+        image = b"1 0 obj\n<< /Type /XObject /Subtype /Image /Length 3 >>\nstream\nabc\nendstream\nendobj\n"
+        content = zlib.compress(b"BT /F1 9 Tf 10 10 Td (tree nuts) Tj ET")
+        text = (b"2 0 obj\n<< /Length %d /Filter /FlateDecode /DecodeParms << /Columns 1 >> >>\nstream\n"
+                % len(content)) + content + b"endstream\nendobj\n"
+        self.assertEqual(pdf_text.pdf_text(b"%%PDF-1.6\n" + image + text + b"%%EOF\n"), "tree nuts")
+
 
 if __name__ == "__main__":
     unittest.main()
