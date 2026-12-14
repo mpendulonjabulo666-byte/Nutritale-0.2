@@ -51,8 +51,8 @@ The 16 collections in `docs/MASTER_PROMPT.md` stay. New ones are marked **NEW**.
 | `recipe_candidates` **NEW** | V1, optional | Raw imports from open recipe collections, waiting for review. Never shown in the app. | Provenance fields. Leaves this collection only by a person rewriting and reviewing. |
 | `pantry_items`, `saved_recipes`, `shopping_lists`, `shopping_list_items` | V1 | Per-user data. Ownership checked on every read and write. | n/a |
 | `assets` **NEW** | V1 | Photo metadata: owner, licence, credit, permission note (D11). Covers recipe photos and equipment photos. | No photo ships without a licence or a written permission on record. |
-| `equipment` **NEW** | V1 or V2 (CONFIRM?) | Kitchen items: names per locale, category, photo reference (section 4a) | Provenance fields. Photo through `assets`. |
-| `user_equipment` **NEW** | V1 or V2 (CONFIRM?) | The equipment each user says they have | Per-user. Ownership checked on every read and write. |
+| `equipment` **NEW** | V1 (first draft) | Kitchen items: names per locale, category, photo reference (section 4a) | Provenance fields. Photo through `assets`. |
+| `user_equipment` **NEW** | V1 (first draft) | The equipment each user says they have | Per-user. Ownership checked on every read and write. |
 | `audit_logs` | V1 | Security events | n/a |
 | `meal_plans`, `food_chats`, `food_chat_messages`, `subscriptions`, `notifications` | Later | Planner, chat, billing, reminders (D2 puts them outside V1) | Not designed here. |
 | `products_off` **NEW** | V2 | Open Food Facts products by barcode | Separate collection, ODbL, attribution shown. Droppable in one step. |
@@ -72,7 +72,7 @@ Country settings stay in `packages/markets` as code, not in the database.
 3. **A photo for every item.** Owner decision, 6 Dec 2026: real, premium-looking photos, not simple icons. Every photo needs a record in `assets` before it ships (D11). Options: the owner's own photos (safest); Unsplash with the photographer credited; Wikimedia Commons, whose licence differs per file. What was read about Unsplash and Pexels came from one third-party blog (UNVERIFIED), so read each provider's own terms first.
 4. **A matching rule.** A recipe counts as cookable when the user has all its required equipment. Missing required equipment is shown as missing, never hidden. Missing optional equipment shows as a note.
 
-**V1 or V2: CONFIRM?** The first V1 scope (D2) is accounts, catalogue and search, pantry, recipes and shopping list, and the roadmap says not to start deferred modules. This step is new scope, so placing it in V1 is the owner's decision. The collections above are cheap to create now either way.
+**V1 (first draft). Owner decision, 14 Dec 2026:** the kitchen step and equipment are in the V1 first draft. This adds to the first V1 scope in D2 (accounts, catalogue and search, pantry, recipes and shopping list), so `docs/PAGES_V1.md` and D2 still need the owner's update (section 9, item 4). The starting equipment list above is still a suggestion for the owner to change or approve.
 
 ## 5. Fields every imported or hand-made record carries
 
@@ -129,7 +129,7 @@ Each step names its finish line. A step is DONE only when its tests ran and pass
 | DB-4 | Seed script loads the catalogue into the test database. The API reads the catalogue from it (decision D10 decides the search method). | Postman collection 4 passes | NOT STARTED |
 | DB-5 | Nutrition: USDA Foundation and SR Legacy, matched to ingredient ids | Every shown nutrient has a source and says "Estimated". Atlas storage checked first. | NEEDS YOUR YES (data.gov key in `.env`, never in git) |
 | DB-6 | Recipes: count the legacy library, port it, then the optional open-pool route into `recipe_candidates` | Each published recipe has full steps, allergens and `verified: true` | NOT STARTED |
-| DB-6b | Kitchen step data: the `equipment` list, equipment tags on recipes, one `assets` record per photo, and any traced recipe photos from the open repositories (section 6, rule 7) | No photo without a licence or permission on record. Every published recipe has its equipment tags. | CONFIRM? (V1 or V2). Needs the owner's photos or a provider choice. |
+| DB-6b | Kitchen step data: the `equipment` list, equipment tags on recipes, one `assets` record per photo, and any traced recipe photos from the open repositories (section 6, rule 7) | No photo without a licence or permission on record. Every published recipe has its equipment tags. | NOT STARTED. V1 first draft (owner, 14 Dec 2026). Needs the owner's photos or a provider choice. |
 | DB-7 | SAFOODS nutrition | Written terms from the MRC | WAITING |
 | DB-8 | CoFID for the GB market | GB launch | Later |
 | DB-9 | V2: Open Food Facts in `products_off` | D8 closed; a legal read | Later |
@@ -149,7 +149,7 @@ Free Python scripts for the repeating jobs (recipe census, field checks, photo q
 7. Say whose photos launch with the app (D11).
 8. Confirm the meaning of `food_catalogue` against `ingredients`, the trust scale, and whether unverified recipes may show.
 9. Say yes before any write to Atlas (DB-3, DB-5).
-10. Decide whether the kitchen step is V1 or V2, and change or approve the starting equipment list (section 4a).
+10. Change or approve the starting equipment list (section 4a). Decided 14 Dec 2026: the kitchen step is in the V1 first draft.
 11. Say whose photos are used for equipment and recipes, and how much checking a recipe photo needs before it is used.
 
 ## 9. Conflicts found in the existing plan documents (6 Dec 2026)
@@ -157,7 +157,7 @@ Free Python scripts for the repeating jobs (recipe census, field checks, photo q
 1. The `README.md` Jerry task uses job numbers **J05** and **J06**. `docs/AGENT_JOBS_V1.md` already gives J05 to the Designer (missing states) and J06 to the Builder (mobile screens). Two different jobs share each number. Not changed here, because agents may already be working under those labels. The owner picks new numbers.
 2. `DEVELOPMENT_ROADMAP.md` Phase 2 lists the catalogue schema and imports after accounts and security. This file moves them first. The roadmap now points here.
 3. Barcode scanning is outside V1 (D2). The Jerry task only collects sample barcodes to test a source, which does not conflict if kept to that.
-4. The kitchen step (section 4a) is in neither `docs/PAGES_V1.md` nor D2. If it goes into V1, the page list and the scope decision need the owner's update.
+4. The kitchen step (section 4a) is in neither `docs/PAGES_V1.md` nor D2. The owner put it in the V1 first draft on 14 Dec 2026, so the page list and the scope decision need the owner's update. Not changed here.
 
 ## 10. Not checked
 
