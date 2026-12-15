@@ -147,3 +147,17 @@ Decisions recorded in the seed:
 - Non-Latin scripts (see above).
 - The seed names were chosen from common usage, not checked against a
   dictionary or a native speaker per locale.
+
+## Provenance (DB-2)
+
+Every seed entry carries the provenance fields from `docs/DATABASE_PLAN.md`
+section 5 (`sourceId`, `sourceRef`, `licence`, `attribution`, `retrievedAt`,
+`trustRank`, `verified`, `verifiedBy`, `verifiedAt`, `market`, `updatedAt`).
+All 45 seed entries are tagged `nutritale-own` and `verified: false` until a
+person reviews them.
+
+- `dataSources` is the register of sources in use. Only `nutritale-own` is
+  listed; each outside source is added by the step that builds on it.
+- `provenanceProblems(record)` checks one record at run time and returns a
+  list of problems (empty = passes). `test/provenance.test.ts` runs it on the
+  whole seed and on planted faults.

@@ -1,3 +1,5 @@
+import type { Provenance } from './provenance.js';
+
 /**
  * A locale tag such as 'en-ZA'. '*' means "any locale" (the default).
  * The named tags are the ones the seed uses; any other BCP 47 tag works too,
@@ -26,6 +28,9 @@ export interface Ingredient {
   aliases: Alias[];
   substitutes: Substitute[];
 }
+
+/** A catalogue entry with its provenance (docs/DATABASE_PLAN.md section 5). */
+export type CatalogueRecord = Ingredient & Provenance;
 
 export type Catalogue = readonly Ingredient[];
 
