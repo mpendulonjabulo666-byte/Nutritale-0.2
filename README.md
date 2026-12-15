@@ -11,6 +11,8 @@ a professional, scalable, production-ready AI-powered food technology platform.
 - `docs/research/` — sourced research notes behind the design brief
 - `design/prototype/` — source of the clickable prototype (one file per screen)
 - `docs/AGENT_JOBS_V1.md` — build jobs for the owner's agents, and which UI library goes in the web app and which in the phone app
+- `docs/DATABASE_PLAN.md` — the database plan for V1 and V2: collections, source and licence fields, data sources, build order (draft, 6 Dec 2026)
+- `docs/SECURITY_PLAN_V1.md` — security for V1: what was checked, what is fixed, open gaps, rules for new routes and the apps, owner to-dos (draft, 6 Dec 2026)
 
 ## Code (monorepo, npm workspaces)
 | Folder | What |
