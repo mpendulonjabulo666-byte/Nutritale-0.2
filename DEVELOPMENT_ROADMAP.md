@@ -30,6 +30,7 @@ Working rules for every phase:
 | D14 | Hosting | DECIDED by the owner on 23 Nov 2026: free tiers first. Next.js website on Vercel, Express API on Render, database on MongoDB Atlas (already set up). Move to a Hetzner server later, when the trained model needs one. Free-tier limits are UNVERIFIED; check them before deploying. Nothing deploys without the owner's yes. |
 | D15 | AI in V1 | DECIDED by the owner on 23 Nov 2026: a food-only Pantry helper is in V1 (typed list becomes pantry items; first version without AI). Illness or symptom chat is out of V1. Any AI answer that touches health gives general food information only and says to speak to a doctor. |
 | D11 | Photo source and licences for launch | OPEN. The four legacy photos in the prototype have no licence on record. |
+| D16 | Database first | **Decided by the owner on 6 Dec 2026 (voice call):** plan and build the database first, for V1 and V2 together. All data decisions are in `docs/DATABASE_PLAN.md`. The draft needs the owner's approval. Nothing is written to Atlas without his yes. |
 
 ## Current priorities (owner, 22 Nov 2026)
 1. Complete the South African launch experience.
@@ -40,6 +41,8 @@ Working rules for every phase:
 6. Prepare the UK localisation layer (en-GB names, allergen set, GBP, units).
 
 Do not start deferred V1 modules. Do not rebuild working architecture.
+
+**Update 6 Dec 2026 (owner, voice call):** the database comes first, for V1 and V2 together (D16). Priority 3 (ingredient matching) and priority 6 (UK layer) both depend on it. The owner decides where the six items above sit relative to it. See `docs/DATABASE_PLAN.md`.
 
 ## Phase 0 — Audit and setup
 - [x] Least-privilege database user `nutritale_app` created (22 Nov 2026, readWrite on `nutritale`, one cluster)
@@ -58,6 +61,8 @@ Do not start deferred V1 modules. Do not rebuild working architecture.
 - [ ] Seed script and test database, separate from any real data
 
 ## Phase 2 — Food catalogue and ingredient matching (the "no dead end" rule)
+> Since 6 Dec 2026 the schema and import boxes below follow the steps in `docs/DATABASE_PLAN.md` (section 7). Tick them from there.
+
 - [ ] Catalogue schema with aliases, trust rank, source and licence fields
 - [ ] Import from approved sources, after licences are read (D8)
 - [ ] Exact, alias, normalised and fuzzy matching, plus "did you mean"

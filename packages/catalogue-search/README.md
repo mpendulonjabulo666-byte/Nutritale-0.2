@@ -16,9 +16,11 @@ npm test -w @nutritale/catalogue-search       # vitest, prints the timing line
 npm run typecheck -w @nutritale/catalogue-search
 ```
 
-Relative imports have no file extension (`'./search'`, not `'./search.js'`).
-The Expo app's bundler (Metro) cannot resolve a `.js` import to a `.ts` file;
-with `.js` imports the Android bundle failed (checked 22 Nov 2026).
+Relative imports use the `.js` ending (`'./search.js'`, not `'./search'`).
+The API's TypeScript setting (NodeNext) needs it. Note: an earlier commit
+message on this branch says the Expo app's bundler (Metro) could not resolve
+`.js` imports. This is NOT verified. No phone code imports this package yet, so
+test it when the phone app first imports it.
 
 ## API
 
@@ -150,3 +152,17 @@ Decisions recorded in the seed:
 - Non-Latin scripts (see above).
 - The seed names were chosen from common usage, not checked against a
   dictionary or a native speaker per locale.
+
+## Provenance (DB-2)
+
+Every seed entry carries the provenance fields from `docs/DATABASE_PLAN.md`
+section 5 (`sourceId`, `sourceRef`, `licence`, `attribution`, `retrievedAt`,
+`trustRank`, `verified`, `verifiedBy`, `verifiedAt`, `market`, `updatedAt`).
+All 45 seed entries are tagged `nutritale-own` and `verified: false` until a
+person reviews them.
+
+- `dataSources` is the register of sources in use. Only `nutritale-own` is
+  listed; each outside source is added by the step that builds on it.
+- `provenanceProblems(record)` checks one record at run time and returns a
+  list of problems (empty = passes). `test/provenance.test.ts` runs it on the
+  whole seed and on planted faults.

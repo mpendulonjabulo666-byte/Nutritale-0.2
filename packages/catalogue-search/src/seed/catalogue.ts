@@ -1,4 +1,5 @@
-import type { Ingredient } from '../types';
+import type { CatalogueRecord, Ingredient } from '../types.js';
+import type { Provenance } from '../provenance.js';
 
 /**
  * Seed catalogue: common ingredients with the names people actually use in
@@ -7,8 +8,26 @@ import type { Ingredient } from '../types';
  * - Only names in real everyday use. If unsure, leave it out.
  * - Substitute notes are cooking advice only, never health claims.
  * - To add a locale or language, add `names` keys and aliases. No code change.
+ * - Every entry is NutriTale's own data and carries the provenance below
+ *   (docs/DATABASE_PLAN.md, DB-2). None is verified yet: a person must review
+ *   an entry before `verified` becomes true. Override per entry when it is.
  */
-export const catalogue: Ingredient[] = [
+const ownSeed: Provenance = {
+  sourceId: 'nutritale-own',
+  sourceRef: 'packages/catalogue-search/src/seed/catalogue.ts',
+  licence: 'NutriTale-own',
+  attribution: '',
+  // Date this file's entries were last changed in git (commit 5482955).
+  retrievedAt: '2026-11-22',
+  trustRank: 1,
+  verified: false,
+  verifiedBy: null,
+  verifiedAt: null,
+  market: '*',
+  updatedAt: '2026-11-22',
+};
+
+const entries: (Ingredient & Partial<Provenance>)[] = [
   {
     id: 'coriander',
     names: { '*': 'Coriander', 'en-US': 'Cilantro' },
@@ -379,3 +398,5 @@ export const catalogue: Ingredient[] = [
     substitutes: [],
   },
 ];
+
+export const catalogue: CatalogueRecord[] = entries.map((e) => ({ ...ownSeed, ...e }));
