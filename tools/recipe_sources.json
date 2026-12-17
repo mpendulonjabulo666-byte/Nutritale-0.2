@@ -1,0 +1,23 @@
+{
+  "note": "Pinned sources for tools/recipe_census.py. Each clone must sit at <clones>/<name> and be at exactly this commit. All three state the Unlicense in LICENSE.md (read 14 Dec 2026). foss.cooking: Rushmore75 is used; stopusingghpls/foss.cooking HEAD b429a56 is an ancestor of it (24 commits behind, nothing of its own).",
+  "repos": [
+    {
+      "name": "public-domain-recipes",
+      "url": "https://github.com/ronaldl29/public-domain-recipes",
+      "commit": "cf36838fc221e70331652ca145e9c193bfaaca52",
+      "content": "content"
+    },
+    {
+      "name": "based.cooking",
+      "url": "https://github.com/lukesmithxyz/based.cooking",
+      "commit": "a3eca801de59267d54e982a7f7a0e8e043a5532e",
+      "content": "content"
+    },
+    {
+      "name": "foss.cooking",
+      "url": "https://github.com/Rushmore75/foss.cooking",
+      "commit": "48023731901b7e61350cf63f4b05cf23832c681e",
+      "content": "src/content/recipes"
+    }
+  ]
+}

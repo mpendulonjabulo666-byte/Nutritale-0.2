@@ -1,14 +1,8 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { createApp, type AppConfig } from '../app.js';
+import { createApp } from '../app.js';
 import { HttpError } from '../errors.js';
-
-const config: AppConfig = {
-  CORS_ORIGINS: ['http://localhost:3000'],
-  RATE_LIMIT_WINDOW_MS: 60_000,
-  RATE_LIMIT_MAX: 1000,
-  JSON_BODY_LIMIT: '1kb',
-};
+import { testConfig as config } from './helpers.js';
 
 function appWithFailingRoutes(logError = vi.fn()) {
   return createApp(config, {
@@ -26,6 +20,23 @@ function appWithFailingRoutes(logError = vi.fn()) {
     },
   });
 }
+
+describe('TRUST_PROXY (finding S1)', () => {
+  const hit = (app: ReturnType<typeof createApp>, ip: string) => request(app).get('/health').set('X-Forwarded-For', ip);
+
+  it('ignores X-Forwarded-For by default: two "different" callers share one limit', async () => {
+    const app = createApp({ ...config, RATE_LIMIT_MAX: 1 }, { logError: () => {} });
+    expect((await hit(app, '203.0.113.1')).status).toBe(200);
+    expect((await hit(app, '203.0.113.2')).status).toBe(429);
+  });
+
+  it('with one trusted hop, callers behind the proxy get separate limits', async () => {
+    const app = createApp({ ...config, RATE_LIMIT_MAX: 1, TRUST_PROXY: 1 }, { logError: () => {} });
+    expect((await hit(app, '203.0.113.1')).status).toBe(200);
+    expect((await hit(app, '203.0.113.2')).status).toBe(200);
+    expect((await hit(app, '203.0.113.1')).status).toBe(429);
+  });
+});
 
 describe('GET /health', () => {
   it('returns 200 and status ok', async () => {
@@ -53,6 +64,7 @@ describe('GET /health', () => {
     await request(app).get('/health');
     const third = await request(app).get('/health');
     expect(third.status).toBe(429);
+    expect(third.body).toEqual({ error: { code: 'rate_limited', message: 'Too many requests, try again later' } });
   });
 });
 
