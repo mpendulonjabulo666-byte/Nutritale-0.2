@@ -7,15 +7,20 @@ across countries: a user in en-US who types "cilantro" and a user in en-ZA who
 types "dhania" both reach the same ingredient, and each sees the name used
 where they live.
 
-Standalone package. It has no runtime dependencies and does not depend on the
-monorepo root.
+It has no runtime dependencies. It is an npm workspace of the monorepo, so
+install from the repository root.
 
 ```
-cd packages/catalogue-search
-npm install
-npm test          # vitest, prints the timing line
-npm run typecheck # tsc --noEmit, strict mode
+npm install                                   # from the repo root
+npm test -w @nutritale/catalogue-search       # vitest, prints the timing line
+npm run typecheck -w @nutritale/catalogue-search
 ```
+
+Relative imports use the `.js` ending (`'./search.js'`, not `'./search'`).
+The API's TypeScript setting (NodeNext) needs it. Note: an earlier commit
+message on this branch says the Expo app's bundler (Metro) could not resolve
+`.js` imports. This is NOT verified. No phone code imports this package yet, so
+test it when the phone app first imports it.
 
 ## API
 

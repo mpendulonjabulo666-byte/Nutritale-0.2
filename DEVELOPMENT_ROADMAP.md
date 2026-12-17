@@ -25,7 +25,7 @@ Working rules for every phase:
 | D8 | Open Food Facts terms: attribution and share-alike duties | OPEN. Read their terms of use. |
 | D9 | Web framework details and package manager | OPEN. Mobile stack proposed in `docs/DESIGN_BRIEF.md` section 6.3 (Expo SDK 58, Reanimated 4, React Native Reusables + NativeWind). |
 | D10 | Server-side search engine for the catalogue (Atlas Search or an alias collection) | OPEN |
-| D12 | First launch markets (the app is international) | **Decided 22 Nov 2026:** 1 South Africa, 2 United Kingdom, 3 United States. Country data (ingredient names, allergens, currency, units) is per market, so a new country is data, not a rebuild. |
+| D12 | First launch markets (the app is international) | **Decided 22 Nov 2026:** 1 South Africa, 2 United Kingdom, 3 United States. Country settings live in `packages/markets`. Country data (ingredient names, allergens, currency, units) is per market, so a new country is data, not a rebuild. |
 | D13 | Web payment provider for foreign currencies | OPEN, shortlist narrowed by the owner on 23 Nov 2026: **Dodo Payments and Peach Payments**. Paddle was not applied to, because it bans medical advice. FastSpring and 2Checkout are parked. PayFast stays for ZAR. Replies so far: Dodo's AI support assistant (22 Nov, not binding) confirmed merchant of record, USD/GBP/ZAR charges, subscriptions and Expo/Next.js webhook examples, published fees of 4% + $0.40 plus 1.5% international plus 0.5% subscriptions, a $5 fee on payouts under $1,000, no pre-approval, and extra review for AI recipe features. The South African payout route shows only after onboarding. Peach: ticket #401915, automatic reply only. Choose after a person from each answers in writing. Blocker: the company's legal name and type (D7). |
 | D14 | Hosting | DECIDED by the owner on 23 Nov 2026: free tiers first. Next.js website on Vercel, Express API on Render, database on MongoDB Atlas (already set up). Move to a Hetzner server later, when the trained model needs one. Free-tier limits are UNVERIFIED; check them before deploying. Nothing deploys without the owner's yes. |
 | D15 | AI in V1 | DECIDED by the owner on 23 Nov 2026: a food-only Pantry helper is in V1 (typed list becomes pantry items; first version without AI). Illness or symptom chat is out of V1. Any AI answer that touches health gives general food information only and says to speak to a doctor. |
@@ -118,3 +118,6 @@ Legacy NutriTale still has open items that earn or protect money. They continue 
 
 ## Not yet checked
 (list here anything a phase depends on that nobody has verified)
+- South Africa's R146 "common allergens" definition: only a secondary source was read (the official PDF is a scan). Needed before the SA launch. See `packages/markets/README.md`.
+- The app on a physical phone (owner's job; nothing has run on a device yet).
+- `Intl` money formats on Hermes (phone) versus Node.
