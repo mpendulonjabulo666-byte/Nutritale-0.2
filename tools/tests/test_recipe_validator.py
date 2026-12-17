@@ -25,7 +25,7 @@ CATALOGUE = [ingredient("oats", "Grains", "Oats"), ingredient("milk", "Dairy and
 
 
 def line(ident, quantity=50, unit="g"):
-    return {"ingredientId": ident, "name": ident, "quantity": quantity, "unit": unit, "original": "%s %s %s" % (quantity, unit, ident)}
+    return {"ingredientId": ident, "quantity": quantity, "unit": unit}
 
 
 GOOD = {"id": "oat-porridge", "title": "Oat porridge", "description": "A plain bowl of oats.", "mealType": "breakfast",
@@ -65,20 +65,60 @@ class Validator(unittest.TestCase):
             with self.subTest(expected):
                 self.assertIn(expected, self.reasons(**changes))
 
-    def test_near_duplicate_title(self):
-        self.assertIn("title", self.reasons(existing=[dict(GOOD, id="other", title="Oats porridge")]))
+    def test_bypasses_found_in_review(self):
+        """One case per hole the tester and code checker reported."""
+        cook = lambda *steps: {"dietTags": [], "steps": list(steps)}
+        cases = [
+            ("deep-fried", {"steps": ["Heat 5 cm of oil in a pot.", "Fry the balls until golden brown."]}),
+            ("fat", {"ingredients": [line("oats"), line("butter", 400)]}),
+            ("takeaway", {"title": "Cheeseburger stack"}),
+            ("takeaway", {"title": "Loaded fries"}),
+            ("by weight or volume", {"ingredients": [line("oats"), line("biltong", 10, "slice")]}),
+            ("by weight or volume", {"ingredients": [line("oats"), line("white-sugar", 10, "piece")]}),
+            ("sweet dish", {"title": "Chocolate fudge cake", "mealType": "dinner"}),
+            ("not a number", {"ingredients": [line("oats"), line("salt", float("nan"), "tsp")]}),
+            ("may not carry", {"ingredients": [line("oats"), line("salt", 500, "to-taste")]}),
+            ("tiny", {"ingredients": [line("oats"), line("milk", 0.001)]}),
+            ("non-metric unit in the text", cook("Add 2 cups water to the pot.", "Simmer until thick and soft.")),
+            ("food safety", dict(cook("Fry the chicken gently.", "Do not wait until cooked through."), ingredients=[line("oats"), line("chicken-breast", 200)])),
+            ("food safety", dict(cook("Preheat the oven to 75C.", "Bake the chicken for a bit."), ingredients=[line("oats"), line("chicken-breast", 200)])),
+            ("diet tag", {"ingredients": [line("oats"), line("pilchards")]}),
+            ("vegan", {"dietTags": ["vegan"], "ingredients": [line("oats"), line("tennis-biscuits", 20)]}),
+            ("no matching ingredient", cook("Stir in the peanut butter and eggs.", "Simmer until thick and soft.")),
+        ]
+        catalogue = CATALOGUE + [ingredient("butter", "Dairy and eggs", "Butter"), ingredient("pilchards", "Tins", "Pilchards"),
+                                 ingredient("tennis-biscuits", "Baking", "Tennis biscuits")]
+        for expected, changes in cases:
+            with self.subTest(expected=expected, changes=changes):
+                recipe = dict(copy.deepcopy(GOOD), **changes)
+                failed = v.check([{"recipes": [recipe]}], catalogue, {}, [], set())["failed"]
+                self.assertIn(expected, " | ".join(p for f in failed for p in f["problems"]))
 
-    def test_allergens_unknown_unless_every_ingredient_is_tagged(self):
-        partial = self.run_one(tags={"milk": ["milk"]})["passed"][0]
+    def test_near_duplicates(self):
+        self.assertIn("title", self.reasons(existing=[dict(GOOD, id="other", title="Quick easy oats porridge")]))
+        self.assertIn("ingredients", self.reasons(existing=[dict(GOOD, id="other", title="Something else entirely")]))
+
+    def test_new_ingredients(self):
+        for entry, expected in [(ingredient("rolled-grain", "Grains", "Oat"), "duplicates"),
+                                (ingredient("chicken-fillets", "Meat", "Chicken breasts fillet"), "duplicates"),
+                                (ingredient("chicken-drumsticks", "Pantry", "Chicken drumsticks"), "Meat or Seafood")]:
+            with self.subTest(entry["id"]):
+                self.assertIn(expected, " ".join(self.run_one(new=[entry])["rejectedIngredients"][0]["problems"]))
+
+    def test_allergens_unknown_unless_every_ingredient_is_fully_tagged(self):
+        tag = lambda contains, complete=True: {"contains": contains, "complete": complete}
+        partial = self.run_one(tags={"milk": tag(["milk"])})["passed"][0]
         self.assertIsNone(partial["allergens"])
-        self.assertEqual(partial["allergenDraft"], {"contains": ["milk"], "unknownFrom": ["oats"]})
-        full = self.run_one(tags={"milk": ["milk"], "oats": ["gluten-cereals"]})["passed"][0]
+        self.assertEqual(partial["allergenDraft"], {"contains": ["milk"], "unknownFrom": ["oats"], "verified": False})
+        full = self.run_one(tags={"milk": tag(["milk"]), "oats": tag(["gluten-cereals"])})["passed"][0]
         self.assertEqual(full["allergens"], ["gluten-cereals", "milk"])
-        self.assertIsNone(self.run_one(tags={"milk": [], "oats": []})["passed"][0]["allergens"])
+        self.assertIsNone(self.run_one(tags={"milk": tag(["milk"]), "oats": tag(["gluten-cereals"], False)})["passed"][0]["allergens"])
+        self.assertIsNone(self.run_one(tags={"milk": tag([]), "oats": tag([])})["passed"][0]["allergens"])
+        with self.assertRaises(ValueError):
+            self.run_one(tags={"milk": "milk"})
 
-    def test_new_ingredient_may_not_copy_an_old_one(self):
-        result = self.run_one(new=[ingredient("rolled-grain", "Grains", "Oat")])
-        self.assertEqual(result["rejectedIngredients"][0]["id"], "rolled-grain")
+    def test_display_is_built_from_the_data(self):
+        self.assertEqual(self.run_one()["passed"][0]["ingredients"][0]["original"], "100 g Oats")
 
 
 if __name__ == "__main__":
