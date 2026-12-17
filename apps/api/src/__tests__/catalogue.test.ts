@@ -89,6 +89,13 @@ describe('GET /catalogue/:id/substitutes', () => {
     expect(res.body.substitutes[0]).toMatchObject({ id: expect.any(String), name: 'Buttermilk', note: expect.any(String) });
   });
 
+  it('marks every unreviewed substitute as not verified', async () => {
+    const res = await get(setup(), '/catalogue/amasi/substitutes');
+    expect(res.body.substitutes.length).toBeGreaterThan(0);
+    expect(res.body.substitutes.map((x: { verified: boolean }) => x.verified)).not.toContain(true);
+    expect(res.body.substitutes.every((x: object) => 'verified' in x)).toBe(true);
+  });
+
   it('404 for an unknown id, 400 for a malformed id or extra parameter', async () => {
     const t = setup();
     expectCleanError(await get(t, '/catalogue/no-such-thing/substitutes'), 404, 'not_found');

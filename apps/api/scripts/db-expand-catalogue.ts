@@ -6,21 +6,15 @@
  *   npx tsx apps/api/scripts/db-expand-catalogue.ts --write    # owner's yes needed first
  *
  * MONGODB_DB must be exactly 'nutritale_test'. The connection string is never
- * printed. It only inserts missing ingredients and fills ids that are null, so
- * re-running changes nothing. Undo: restore the backup taken before the write.
+ * printed. It inserts missing ingredients and sets line ids on unverified recipes
+ * to what the current map says, so re-running changes nothing. Undo: restore the backup taken before the write.
  */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import { buildCatalogueDocuments } from '../src/db/catalogueExpansionPlan.js';
-import { ingredientIdFor } from '../src/db/recipeImportPlan.js';
+import { missingCollections, planLineUpdates, readBackProblems, type Line, type StoredRecipe } from '../src/db/catalogueUpdate.js';
 import { assertTestDatabase } from '../src/db/testSetupPlan.js';
-
-interface Line {
-  name: string;
-  ingredientId: string | null;
-}
 
 const write = process.argv.includes('--write');
 const entries = buildCatalogueDocuments();
@@ -43,33 +37,33 @@ try {
   const ingredients = db.collection('ingredients');
   const recipes = db.collection('recipes');
 
+  const names = (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name);
+  const absent = missingCollections(names, ['ingredients', 'recipes']);
+  if (absent.length > 0) throw Object.assign(new Error(), { name: `missing collection ${absent.join(', ')}` });
+
   const have = new Set((await ingredients.distinct('id')) as string[]);
   const missing = entries.filter((e) => !have.has(e.id));
-  const stored = await recipes.find().toArray();
-  let lines = 0;
-  const updates = stored.flatMap((recipe) => {
-    const before = recipe.ingredients as Line[];
-    const after = before.map((line) => {
-      const id = line.ingredientId ?? ingredientIdFor(line.name);
-      if (id !== line.ingredientId) lines += 1;
-      return { ...line, ingredientId: id };
-    });
-    return isDeepStrictEqual(before, after) ? [] : [{ _id: recipe._id, after }];
-  });
+  const stored = (await recipes.find().toArray()) as unknown as (StoredRecipe & { _id: never })[];
+  const { updates, filled, changed } = planLineUpdates(stored);
 
   console.log(`MODE: ${write ? 'WRITE' : 'DRY RUN'} on ${dbName}`);
   console.log(`Ingredients: ${have.size} stored, ${missing.length} to insert`);
-  console.log(`Recipes: ${stored.length} stored, ${updates.length} to update, ${lines} lines to get an id`);
+  console.log(`Recipes: ${stored.length} stored, ${updates.length} to update, ${filled} lines to get an id, ${changed} lines to change id`);
 
   if (write) {
     if (missing.length > 0) await ingredients.insertMany(missing);
-    for (const u of updates) await recipes.updateOne({ _id: u._id }, { $set: { ingredients: u.after } });
+    for (const u of updates) await recipes.updateOne({ _id: u.recipe._id }, { $set: { ingredients: u.after } });
     const known = new Set((await ingredients.distinct('id')) as string[]);
     const all = (await recipes.find().toArray()).flatMap((r) => r.ingredients as Line[]);
-    console.log(`Read back: ${await ingredients.countDocuments()} ingredients, ${await ingredients.countDocuments({ verified: true })} verified true`);
+    const verified = await ingredients.countDocuments({ verified: true });
+    const orphans = all.filter((l) => l.ingredientId && !known.has(l.ingredientId)).length;
+    console.log(`Read back: ${known.size} ingredients, ${verified} verified true`);
     console.log(`Read back: ${await recipes.countDocuments()} recipes, ${all.length} lines`);
     console.log(`Read back: ${all.filter((l) => l.ingredientId).length} lines with an id, ${all.filter((l) => !l.ingredientId).length} null`);
-    console.log(`Read back: ${all.filter((l) => l.ingredientId && !known.has(l.ingredientId)).length} ids that match no ingredient`);
+    console.log(`Read back: ${orphans} ids that match no ingredient`);
+    const problems = readBackProblems({ expected: entries.map((e) => e.id), known, verified, orphans });
+    for (const problem of problems) console.error(`PROBLEM: ${problem}`);
+    if (problems.length > 0) process.exitCode = 1;
   } else {
     console.log('Nothing was written.');
   }

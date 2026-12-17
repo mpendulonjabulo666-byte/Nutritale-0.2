@@ -41,7 +41,13 @@ export function catalogueRouter(limit: RequestHandler, catalogue: Catalogue = se
     const query = parse(localeQuery, req.query, 'query');
     if (!catalogue.some((i) => i.id === id)) throw new HttpError(404, 'Ingredient not found', 'not_found');
     const subs = substitutesFor(id, catalogue, query.locale ?? '*');
-    res.json({ id, substitutes: subs.map((s) => ({ ...ingredientView(s.ingredient, s.displayName), note: s.note })) });
+    // A link is part of the ingredient's own record, so it is only as reviewed as that record.
+    const record: (Ingredient & { verified?: boolean }) | undefined = catalogue.find((i) => i.id === id);
+    const verified = record?.verified === true;
+    res.json({
+      id,
+      substitutes: subs.map((s) => ({ ...ingredientView(s.ingredient, s.displayName), note: s.note, verified })),
+    });
   });
 
   return router;

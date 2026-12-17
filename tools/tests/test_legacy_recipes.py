@@ -63,6 +63,11 @@ class LegacyRecipes(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
 
+    def test_refuses_mixed_array(self):
+        result = run("<?php\nreturn [['id' => 'a', 'lost']];\n")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("mixes", result.stderr)
+
     def test_refuses_short_ingredient_line(self):
         result = run(SEED, "<?php\nreturn [['id' => 'b', 'ingredients' => ['Milk|1']]];\n")
         self.assertEqual(result.returncode, 2)

@@ -34,6 +34,8 @@ def parse_returned_array(text):
             items, keyed, key = [], {}, None
             for t in tokens:
                 if t == "]":
+                    if keyed and items:
+                        raise ValueError("array mixes keyed and positional items")
                     return keyed if keyed else items
                 if t == ",":
                     continue

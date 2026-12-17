@@ -19,6 +19,10 @@ import { assertTestDatabase, TEST_DB } from '../src/db/testSetupPlan.js';
 
 const write = process.argv.includes('--write');
 const compare = process.argv.includes('--compare');
+if (write && compare) {
+  console.error('Use --write or --compare, not both. Nothing was done.');
+  process.exit(2);
+}
 const [file, commit, date] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!file || !commit || !date) {
   console.error('usage: db-import-recipes.ts <recipes.json> <legacy commit> <YYYY-MM-DD> [--compare | --write]');

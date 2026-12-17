@@ -7,6 +7,7 @@
  * Calories, macros and image links are dropped: they have no source on record.
  */
 import { provenanceProblems, seedCatalogue } from '../../../../packages/catalogue-search/src/index.js';
+import { markets } from '../../../../packages/markets/src/index.js';
 import { lineMap } from './catalogueExpansionPlan.js';
 
 export const RECIPE_LICENCE = 'NutriTale own, unreviewed';
@@ -47,6 +48,28 @@ const catalogueIds = new Map<string, string>(
 export const ingredientIdFor = (name: string): string | null =>
   catalogueIds.get(norm(name)) ?? lineMap.get(norm(name)) ?? null;
 
+/**
+ * Every tag a recipe may carry: the market allergen ids plus the words the
+ * legacy scanner used. The two sets differ ('dairy' and 'milk'), so a filter
+ * must never read a missing tag as safe. No tag is converted here.
+ */
+export const knownAllergens: readonly string[] = [
+  ...new Set<string>([
+    ...markets.flatMap((m) => m.allergenRule.allergens),
+    'dairy', 'eggs', 'fish', 'gluten', 'nuts', 'sesame', 'soy',
+  ]),
+];
+
+/** Missing or empty becomes null (unknown). Anything not on the list is refused. */
+function allergenTags(recipe: LegacyRecipe): string[] | null {
+  const tags: unknown = recipe.allergens;
+  if (tags === undefined || tags === null) return null;
+  if (!Array.isArray(tags)) throw new Error(`${recipe.id}: allergens is not a list`);
+  const unknown = tags.filter((t) => !knownAllergens.includes(t));
+  if (unknown.length > 0) throw new Error(`${recipe.id}: unknown allergen ${unknown.join(', ')}`);
+  return tags.length > 0 ? (tags as string[]) : null;
+}
+
 export function buildRecipeDocuments(recipes: readonly LegacyRecipe[], source: ImportSource) {
   const documents = recipes.map((r) => ({
     id: r.id,
@@ -64,7 +87,7 @@ export function buildRecipeDocuments(recipes: readonly LegacyRecipe[], source: I
       ingredientId: ingredientIdFor(i.name),
     })),
     steps: r.steps,
-    allergens: r.allergens?.length ? r.allergens : null,
+    allergens: allergenTags(r),
     // Internal record only; the app does not show it (CLAUDE.md, 17 Dec 2026).
     authorship: 'AI-written',
     sourceId: 'nutritale-own',
@@ -107,7 +130,7 @@ export const recipeValidator = {
       licence: text,
       ingredients: { bsonType: 'array', minItems: 1 },
       steps: { bsonType: 'array', minItems: 1 },
-      allergens: { bsonType: ['array', 'null'] },
+      allergens: { bsonType: ['array', 'null'], items: { enum: knownAllergens } },
       attribution: { bsonType: 'string' },
       trustRank: { bsonType: 'int', minimum: 1, maximum: 5 },
       verified: { bsonType: 'bool' },
