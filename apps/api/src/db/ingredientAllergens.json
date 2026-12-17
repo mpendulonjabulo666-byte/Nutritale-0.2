@@ -1,0 +1,1077 @@
+{
+ "note": "DRAFT by script, verified: false. Which food carries which allergen is NutriTale's own unreviewed classification; the citations only define the allergen groups. complete:false means unknown, never safe. No market is switched on. South Africa: R146 of 2010, https://www.gov.za/sites/default/files/gcis_document/201409/32975146.pdf (sha256 15de0a5d7ab3480e, not quoted).",
+ "verified": false,
+ "rules": [
+  {
+   "allergen": "celery",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "celery"
+   }
+  },
+  {
+   "allergen": "gluten-cereals",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "cereals containing gluten (such as wheat, rye, barley and oats)"
+   }
+  },
+  {
+   "allergen": "crustaceans",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "crustaceans (such as prawns, crabs and lobsters)"
+   }
+  },
+  {
+   "allergen": "eggs",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "eggs"
+   }
+  },
+  {
+   "allergen": "fish",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "fish"
+   }
+  },
+  {
+   "allergen": "lupin",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "lupin"
+   }
+  },
+  {
+   "allergen": "milk",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "milk"
+   }
+  },
+  {
+   "allergen": "molluscs",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "molluscs (such as mussels and oysters)"
+   }
+  },
+  {
+   "allergen": "mustard",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "mustard"
+   }
+  },
+  {
+   "allergen": "peanuts",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "peanuts"
+   }
+  },
+  {
+   "allergen": "sesame",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "sesame"
+   }
+  },
+  {
+   "allergen": "soybeans",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "soybeans"
+   }
+  },
+  {
+   "allergen": "sulphites",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "sulphur dioxide and sulphites (if the sulphur dioxide and sulphites are at a concentration of more than ten parts per million)"
+   }
+  },
+  {
+   "allergen": "tree-nuts",
+   "verified": false,
+   "citation": {
+    "url": "https://www.gov.uk/government/publications/allergen-guidance-for-food-businesses/allergen-guidance-for-food-businesses",
+    "retrieved": "2026-12-17",
+    "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
+    "quote": "tree nuts (such as almonds, hazelnuts, walnuts, brazil nuts, cashews, pecans, pistachios and macadamia nuts)"
+   }
+  },
+  {
+   "allergen": "wheat",
+   "verified": false,
+   "citation": {
+    "url": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies",
+    "retrieved": "2026-12-17",
+    "sha256": "8a08a958bb35ceb23386c5af87a3d9348bcbab3c95fe52ab3ea81285487a0504",
+    "quote": "Congress passed the Food Allergen Labeling and Consumer Protection Act of 2004 (FALCPA). This law identified eight foods as major food allergens: milk, eggs, fish, Crustacean shellfish, tree nuts, pea"
+   }
+  }
+ ],
+ "tags": {
+  "coriander": {
+   "contains": [],
+   "complete": true
+  },
+  "parsley": {
+   "contains": [],
+   "complete": true
+  },
+  "aubergine": {
+   "contains": [],
+   "complete": true
+  },
+  "courgette": {
+   "contains": [],
+   "complete": true
+  },
+  "maize-meal": {
+   "contains": [],
+   "complete": true
+  },
+  "polenta": {
+   "contains": [],
+   "complete": true
+  },
+  "samp": {
+   "contains": [],
+   "complete": true
+  },
+  "rolled-oats": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": true
+  },
+  "plain-flour": {
+   "contains": [
+    "gluten-cereals",
+    "wheat"
+   ],
+   "complete": true
+  },
+  "self-raising-flour": {
+   "contains": [
+    "gluten-cereals",
+    "wheat"
+   ],
+   "complete": true
+  },
+  "bicarbonate-of-soda": {
+   "contains": [],
+   "complete": true
+  },
+  "baking-powder": {
+   "contains": [],
+   "complete": false
+  },
+  "icing-sugar": {
+   "contains": [],
+   "complete": false
+  },
+  "caster-sugar": {
+   "contains": [],
+   "complete": true
+  },
+  "white-sugar": {
+   "contains": [],
+   "complete": true
+  },
+  "beef-mince": {
+   "contains": [],
+   "complete": true
+  },
+  "prawns": {
+   "contains": [
+    "crustaceans"
+   ],
+   "complete": true
+  },
+  "pilchards": {
+   "contains": [
+    "fish"
+   ],
+   "complete": false
+  },
+  "sardines": {
+   "contains": [
+    "fish"
+   ],
+   "complete": false
+  },
+  "eggs": {
+   "contains": [
+    "eggs"
+   ],
+   "complete": true
+  },
+  "milk": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "butter": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "amasi": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "buttermilk": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "plain-yoghurt": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "vegetable-oil": {
+   "contains": [],
+   "complete": false
+  },
+  "chickpeas": {
+   "contains": [],
+   "complete": true
+  },
+  "sugar-beans": {
+   "contains": [],
+   "complete": true
+  },
+  "red-kidney-beans": {
+   "contains": [],
+   "complete": true
+  },
+  "brown-lentils": {
+   "contains": [],
+   "complete": true
+  },
+  "tomatoes": {
+   "contains": [],
+   "complete": true
+  },
+  "chopped-tomatoes": {
+   "contains": [],
+   "complete": false
+  },
+  "onion": {
+   "contains": [],
+   "complete": true
+  },
+  "spring-onion": {
+   "contains": [],
+   "complete": true
+  },
+  "garlic": {
+   "contains": [],
+   "complete": true
+  },
+  "potato": {
+   "contains": [],
+   "complete": true
+  },
+  "sweet-potato": {
+   "contains": [],
+   "complete": true
+  },
+  "butternut-squash": {
+   "contains": [],
+   "complete": true
+  },
+  "pumpkin": {
+   "contains": [],
+   "complete": true
+  },
+  "spinach": {
+   "contains": [],
+   "complete": true
+  },
+  "rocket": {
+   "contains": [],
+   "complete": true
+  },
+  "bell-pepper": {
+   "contains": [],
+   "complete": true
+  },
+  "chilli": {
+   "contains": [],
+   "complete": true
+  },
+  "jalapeno": {
+   "contains": [],
+   "complete": true
+  },
+  "rooibos": {
+   "contains": [],
+   "complete": true
+  },
+  "water": {
+   "contains": [],
+   "complete": true
+  },
+  "sparkling-water": {
+   "contains": [],
+   "complete": true
+  },
+  "ice": {
+   "contains": [],
+   "complete": true
+  },
+  "salt": {
+   "contains": [],
+   "complete": true
+  },
+  "black-pepper": {
+   "contains": [],
+   "complete": true
+  },
+  "olive-oil": {
+   "contains": [],
+   "complete": true
+  },
+  "sesame-oil": {
+   "contains": [
+    "sesame"
+   ],
+   "complete": true
+  },
+  "lemon-juice": {
+   "contains": [],
+   "complete": true
+  },
+  "lime-juice": {
+   "contains": [],
+   "complete": true
+  },
+  "lemon": {
+   "contains": [],
+   "complete": true
+  },
+  "orange-zest": {
+   "contains": [],
+   "complete": true
+  },
+  "ginger": {
+   "contains": [],
+   "complete": true
+  },
+  "carrot": {
+   "contains": [],
+   "complete": true
+  },
+  "cucumber": {
+   "contains": [],
+   "complete": true
+  },
+  "red-onion": {
+   "contains": [],
+   "complete": true
+  },
+  "cherry-tomatoes": {
+   "contains": [],
+   "complete": true
+  },
+  "avocado": {
+   "contains": [],
+   "complete": true
+  },
+  "banana": {
+   "contains": [],
+   "complete": true
+  },
+  "mango": {
+   "contains": [],
+   "complete": true
+  },
+  "strawberries": {
+   "contains": [],
+   "complete": true
+  },
+  "blackberries": {
+   "contains": [],
+   "complete": true
+  },
+  "mixed-berries": {
+   "contains": [],
+   "complete": true
+  },
+  "pineapple": {
+   "contains": [],
+   "complete": true
+  },
+  "pear": {
+   "contains": [],
+   "complete": true
+  },
+  "passionfruit": {
+   "contains": [],
+   "complete": true
+  },
+  "dragonfruit": {
+   "contains": [],
+   "complete": true
+  },
+  "asparagus": {
+   "contains": [],
+   "complete": true
+  },
+  "baby-corn": {
+   "contains": [],
+   "complete": true
+  },
+  "baby-spinach": {
+   "contains": [],
+   "complete": true
+  },
+  "sweetcorn": {
+   "contains": [],
+   "complete": true
+  },
+  "broccoli": {
+   "contains": [],
+   "complete": true
+  },
+  "cauliflower": {
+   "contains": [],
+   "complete": true
+  },
+  "cabbage": {
+   "contains": [],
+   "complete": true
+  },
+  "red-cabbage": {
+   "contains": [],
+   "complete": true
+  },
+  "celery": {
+   "contains": [
+    "celery"
+   ],
+   "complete": true
+  },
+  "green-beans": {
+   "contains": [],
+   "complete": true
+  },
+  "mushrooms": {
+   "contains": [],
+   "complete": true
+  },
+  "basil": {
+   "contains": [],
+   "complete": true
+  },
+  "chives": {
+   "contains": [],
+   "complete": true
+  },
+  "dill": {
+   "contains": [],
+   "complete": true
+  },
+  "dried-dill": {
+   "contains": [],
+   "complete": true
+  },
+  "sage": {
+   "contains": [],
+   "complete": true
+  },
+  "dried-oregano": {
+   "contains": [],
+   "complete": true
+  },
+  "bay-leaves": {
+   "contains": [],
+   "complete": true
+  },
+  "cumin": {
+   "contains": [],
+   "complete": true
+  },
+  "cinnamon": {
+   "contains": [],
+   "complete": true
+  },
+  "cinnamon-stick": {
+   "contains": [],
+   "complete": true
+  },
+  "paprika": {
+   "contains": [],
+   "complete": true
+  },
+  "smoked-paprika": {
+   "contains": [],
+   "complete": true
+  },
+  "turmeric": {
+   "contains": [],
+   "complete": true
+  },
+  "curry-powder": {
+   "contains": [],
+   "complete": false
+  },
+  "cape-malay-curry-powder": {
+   "contains": [],
+   "complete": false
+  },
+  "durban-curry-masala": {
+   "contains": [],
+   "complete": false
+  },
+  "chilli-powder": {
+   "contains": [],
+   "complete": false
+  },
+  "chilli-flakes": {
+   "contains": [],
+   "complete": false
+  },
+  "garlic-powder": {
+   "contains": [],
+   "complete": false
+  },
+  "onion-powder": {
+   "contains": [],
+   "complete": false
+  },
+  "brown-sugar": {
+   "contains": [],
+   "complete": false
+  },
+  "cornflour": {
+   "contains": [],
+   "complete": true
+  },
+  "instant-yeast": {
+   "contains": [],
+   "complete": false
+  },
+  "vanilla-extract": {
+   "contains": [],
+   "complete": false
+  },
+  "honey": {
+   "contains": [],
+   "complete": true
+  },
+  "maple-syrup": {
+   "contains": [],
+   "complete": true
+  },
+  "agave-syrup": {
+   "contains": [],
+   "complete": true
+  },
+  "apricot-jam": {
+   "contains": [],
+   "complete": false
+  },
+  "peanut-butter": {
+   "contains": [
+    "peanuts"
+   ],
+   "complete": false
+  },
+  "almonds": {
+   "contains": [
+    "tree-nuts"
+   ],
+   "complete": true
+  },
+  "walnuts": {
+   "contains": [
+    "tree-nuts"
+   ],
+   "complete": true
+  },
+  "peanuts": {
+   "contains": [
+    "peanuts"
+   ],
+   "complete": true
+  },
+  "sesame-seeds": {
+   "contains": [
+    "sesame"
+   ],
+   "complete": true
+  },
+  "pumpkin-seeds": {
+   "contains": [],
+   "complete": true
+  },
+  "chia-seeds": {
+   "contains": [],
+   "complete": true
+  },
+  "raisins": {
+   "contains": [],
+   "complete": false
+  },
+  "dried-apricots": {
+   "contains": [],
+   "complete": false
+  },
+  "dried-cranberries": {
+   "contains": [],
+   "complete": false
+  },
+  "vinegar": {
+   "contains": [],
+   "complete": false
+  },
+  "apple-cider-vinegar": {
+   "contains": [],
+   "complete": false
+  },
+  "balsamic-vinegar": {
+   "contains": [],
+   "complete": false
+  },
+  "red-wine-vinegar": {
+   "contains": [],
+   "complete": false
+  },
+  "rice-vinegar": {
+   "contains": [],
+   "complete": false
+  },
+  "soy-sauce": {
+   "contains": [
+    "gluten-cereals",
+    "soybeans",
+    "wheat"
+   ],
+   "complete": false
+  },
+  "tamari": {
+   "contains": [
+    "soybeans"
+   ],
+   "complete": false
+  },
+  "white-miso": {
+   "contains": [
+    "soybeans"
+   ],
+   "complete": false
+  },
+  "tahini": {
+   "contains": [
+    "sesame"
+   ],
+   "complete": true
+  },
+  "mayonnaise": {
+   "contains": [
+    "eggs"
+   ],
+   "complete": false
+  },
+  "dijon-mustard": {
+   "contains": [
+    "mustard"
+   ],
+   "complete": false
+  },
+  "mustard": {
+   "contains": [
+    "mustard"
+   ],
+   "complete": false
+  },
+  "chutney": {
+   "contains": [],
+   "complete": false
+  },
+  "hot-sauce": {
+   "contains": [],
+   "complete": false
+  },
+  "sweet-chilli-sauce": {
+   "contains": [],
+   "complete": false
+  },
+  "tomato-ketchup": {
+   "contains": [],
+   "complete": false
+  },
+  "tomato-paste": {
+   "contains": [],
+   "complete": false
+  },
+  "tomato-relish": {
+   "contains": [],
+   "complete": false
+  },
+  "chakalaka": {
+   "contains": [],
+   "complete": false
+  },
+  "beef-stock": {
+   "contains": [],
+   "complete": false
+  },
+  "vegetable-stock": {
+   "contains": [],
+   "complete": false
+  },
+  "pineapple-juice": {
+   "contains": [],
+   "complete": false
+  },
+  "tamarind-juice": {
+   "contains": [],
+   "complete": false
+  },
+  "mageu": {
+   "contains": [],
+   "complete": false
+  },
+  "coconut-milk": {
+   "contains": [],
+   "complete": false
+  },
+  "baked-beans": {
+   "contains": [],
+   "complete": false
+  },
+  "black-beans": {
+   "contains": [],
+   "complete": true
+  },
+  "cannellini-beans": {
+   "contains": [],
+   "complete": true
+  },
+  "red-lentils": {
+   "contains": [],
+   "complete": true
+  },
+  "edamame": {
+   "contains": [
+    "soybeans"
+   ],
+   "complete": true
+  },
+  "tofu": {
+   "contains": [
+    "soybeans"
+   ],
+   "complete": true
+  },
+  "tempeh": {
+   "contains": [
+    "soybeans"
+   ],
+   "complete": false
+  },
+  "kalamata-olives": {
+   "contains": [],
+   "complete": false
+  },
+  "rice": {
+   "contains": [],
+   "complete": true
+  },
+  "white-rice": {
+   "contains": [],
+   "complete": true
+  },
+  "brown-rice": {
+   "contains": [],
+   "complete": true
+  },
+  "basmati-rice": {
+   "contains": [],
+   "complete": true
+  },
+  "quinoa": {
+   "contains": [],
+   "complete": true
+  },
+  "farro": {
+   "contains": [
+    "gluten-cereals",
+    "wheat"
+   ],
+   "complete": true
+  },
+  "glass-noodles": {
+   "contains": [],
+   "complete": false
+  },
+  "rice-noodles": {
+   "contains": [],
+   "complete": false
+  },
+  "breadcrumbs": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "white-bread": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "bread-rolls": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "wholegrain-bread": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "sourdough-bread": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "pita-bread": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "wraps": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "spring-roll-wrappers": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "crackers": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "granola": {
+   "contains": [],
+   "complete": false
+  },
+  "popcorn-kernels": {
+   "contains": [],
+   "complete": true
+  },
+  "shortcrust-pastry": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "tennis-biscuits": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": false
+  },
+  "peppermint-crisp": {
+   "contains": [],
+   "complete": false
+  },
+  "caramel-treat": {
+   "contains": [],
+   "complete": false
+  },
+  "egg-white": {
+   "contains": [
+    "eggs"
+   ],
+   "complete": true
+  },
+  "greek-yoghurt": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "cream": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "cheddar": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "cottage-cheese": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "cream-cheese": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "feta": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "parmesan": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "mozzarella": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "halloumi": {
+   "contains": [
+    "milk"
+   ],
+   "complete": true
+  },
+  "beef-chuck": {
+   "contains": [],
+   "complete": true
+  },
+  "beef-strips": {
+   "contains": [],
+   "complete": true
+  },
+  "sirloin-steak": {
+   "contains": [],
+   "complete": true
+  },
+  "biltong": {
+   "contains": [],
+   "complete": false
+  },
+  "droewors": {
+   "contains": [],
+   "complete": false
+  },
+  "boerewors": {
+   "contains": [],
+   "complete": false
+  },
+  "lamb": {
+   "contains": [],
+   "complete": true
+  },
+  "chicken-breast": {
+   "contains": [],
+   "complete": true
+  },
+  "chicken-thighs": {
+   "contains": [],
+   "complete": true
+  },
+  "chicken-wings": {
+   "contains": [],
+   "complete": true
+  },
+  "turkey-mince": {
+   "contains": [],
+   "complete": true
+  },
+  "hake": {
+   "contains": [
+    "fish"
+   ],
+   "complete": true
+  },
+  "salmon": {
+   "contains": [
+    "fish"
+   ],
+   "complete": true
+  },
+  "tuna": {
+   "contains": [
+    "fish"
+   ],
+   "complete": false
+  },
+  "snoek": {
+   "contains": [
+    "fish"
+   ],
+   "complete": false
+  }
+ }
+}
