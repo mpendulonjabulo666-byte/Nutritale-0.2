@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import file from '../db/ingredientAllergens.json' with { type: 'json' };
-import { buildCatalogueDocuments } from '../db/catalogueExpansionPlan.js';
+import { buildAdditionDocuments, buildCatalogueDocuments } from '../db/catalogueExpansionPlan.js';
 import { knownAllergens } from '../db/recipeImportPlan.js';
 import { seedCatalogue } from '../../../../packages/catalogue-search/src/index.js';
 
 const tags: Record<string, { contains: string[]; complete: boolean }> = file.tags;
-const ids = [...seedCatalogue, ...buildCatalogueDocuments()].map((e) => e.id);
+const ids = [...seedCatalogue, ...buildCatalogueDocuments(), ...buildAdditionDocuments()].map((e) => e.id);
 
 describe('draft allergen tags', () => {
   it('covers every catalogue ingredient and nothing else', () => {
@@ -31,7 +31,7 @@ describe('draft allergen tags', () => {
     expect(tags[id]!.complete).toBe(false);
   });
 
-  it.each([['milk', 'milk'], ['tahini', 'sesame'], ['soy-sauce', 'soybeans'], ['plain-flour', 'wheat']])('tags %s with %s', (id, allergen) => {
+  it.each([['milk', 'milk'], ['tahini', 'sesame'], ['soy-sauce', 'soybeans'], ['plain-flour', 'gluten-cereals']])('tags %s with %s', (id, allergen) => {
     expect(tags[id]!.contains).toContain(allergen);
   });
 });

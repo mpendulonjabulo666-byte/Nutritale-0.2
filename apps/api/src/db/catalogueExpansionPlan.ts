@@ -8,16 +8,16 @@
  */
 import { provenanceProblems, seedCatalogue } from '../../../../packages/catalogue-search/src/index.js';
 import expansion from './catalogueExpansion.json' with { type: 'json' };
+import additions from './catalogueAdditions.json' with { type: 'json' };
 
 export const lineMap: ReadonlyMap<string, string> = new Map(Object.entries(expansion.lineMap));
 
-export function buildCatalogueDocuments() {
-  const documents = expansion.entries.map((e) => ({
-    ...e,
+const toDocument = (e: { id: string; names: Record<string, string | undefined>; category: string; aliases: { locale: string; term: string }[] }, file: string) => ({
+  ...e,
     substitutes: [],
     authorship: 'AI-written',
     sourceId: 'nutritale-own',
-    sourceRef: `apps/api/src/db/catalogueExpansion.json#${e.id}`,
+    sourceRef: `apps/api/src/db/${file}#${e.id}`,
     licence: 'NutriTale own, unreviewed',
     attribution: '',
     retrievedAt: '2026-12-17',
@@ -27,7 +27,14 @@ export function buildCatalogueDocuments() {
     verifiedAt: null,
     market: '*' as const,
     updatedAt: '2026-12-17',
-  }));
+});
+
+/** Ingredients added for drafted recipes (job 5), after the validator's duplicate check. */
+export const buildAdditionDocuments = () =>
+  (additions as Parameters<typeof toDocument>[0][]).map((e) => toDocument(e, 'catalogueAdditions.json'));
+
+export function buildCatalogueDocuments() {
+  const documents = expansion.entries.map((e) => toDocument(e, 'catalogueExpansion.json'));
 
   const ids = [...seedCatalogue, ...documents].map((d) => d.id);
   if (new Set(ids).size !== ids.length) throw new Error('duplicate catalogue ids');

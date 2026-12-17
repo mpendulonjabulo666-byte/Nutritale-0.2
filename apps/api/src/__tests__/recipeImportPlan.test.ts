@@ -28,12 +28,21 @@ describe('DB-4 recipe import plan', () => {
     expect(doc.sourceRef).toBe('mpendulonjabulo666-byte.github.io@abc1234:nutritale/data/seed_recipes.php#test-soup');
   });
 
-  it.each([undefined, []])('treats allergens %j as unknown (null)', (allergens) => {
-    expect(build({ allergens }).allergens).toBeNull();
+  it('leaves allergens null and keeps the mapped list as a draft', () => {
+    const doc = build({ allergens: ['dairy', 'sesame'] });
+    expect(doc.allergens).toBeNull();
+    expect(doc.allergensDraft).toEqual(['milk', 'sesame']);
+    expect(doc.allergensDraftUnknownFrom).toContain('Moon dust');
   });
 
-  it('keeps stored allergen tags', () => {
-    expect(build({ allergens: ['sesame'] }).allergens).toEqual(['sesame']);
+  it('adds peanuts when a legacy "nuts" tag sits on a peanut recipe', () => {
+    const ingredients = [{ ...recipe.ingredients[0]!, name: 'Raw peanuts' }];
+    expect(build({ ingredients, allergens: ['nuts'] }).allergensDraft).toEqual(['peanuts', 'tree-nuts']);
+  });
+
+  it('flags a recipe that fails healthy-only', () => {
+    expect(build({ id: 'koeksisters' }).healthFlag).toBe('deep-fried');
+    expect(build().healthFlag).toBeNull();
   });
 
   it('gives an ingredient id only on an exact name or alias', () => {

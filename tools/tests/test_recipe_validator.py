@@ -36,9 +36,9 @@ GOOD = {"id": "oat-porridge", "title": "Oat porridge", "description": "A plain b
 
 @unittest.skipIf(v is None, "pandas and jsonschema are not installed")
 class Validator(unittest.TestCase):
-    def run_one(self, existing=(), tags=None, new=(), **changes):
+    def run_one(self, existing=(), tags=None, **changes):
         recipe = dict(copy.deepcopy(GOOD), **changes)
-        return v.check([{"recipes": [recipe], "newIngredients": list(new)}], CATALOGUE, tags or {}, list(existing), set())
+        return v.check([{"recipes": [recipe]}], CATALOGUE, tags or {}, list(existing), set())
 
     def reasons(self, **changes):
         return " | ".join(p for f in self.run_one(**changes)["failed"] for p in f["problems"])
@@ -98,24 +98,34 @@ class Validator(unittest.TestCase):
         self.assertIn("title", self.reasons(existing=[dict(GOOD, id="other", title="Quick easy oats porridge")]))
         self.assertIn("ingredients", self.reasons(existing=[dict(GOOD, id="other", title="Something else entirely")]))
 
-    def test_new_ingredients(self):
-        for entry, expected in [(ingredient("rolled-grain", "Grains", "Oat"), "duplicates"),
-                                (ingredient("chicken-fillets", "Meat", "Chicken breasts fillet"), "duplicates"),
-                                (ingredient("chicken-drumsticks", "Pantry", "Chicken drumsticks"), "Meat or Seafood")]:
-            with self.subTest(entry["id"]):
-                self.assertIn(expected, " ".join(self.run_one(new=[entry])["rejectedIngredients"][0]["problems"]))
-
-    def test_allergens_unknown_unless_every_ingredient_is_fully_tagged(self):
-        tag = lambda contains, complete=True: {"contains": contains, "complete": complete}
-        partial = self.run_one(tags={"milk": tag(["milk"])})["passed"][0]
-        self.assertIsNone(partial["allergens"])
-        self.assertEqual(partial["allergenDraft"], {"contains": ["milk"], "unknownFrom": ["oats"], "verified": False})
-        full = self.run_one(tags={"milk": tag(["milk"]), "oats": tag(["gluten-cereals"])})["passed"][0]
-        self.assertEqual(full["allergens"], ["gluten-cereals", "milk"])
-        self.assertIsNone(self.run_one(tags={"milk": tag(["milk"]), "oats": tag(["gluten-cereals"], False)})["passed"][0]["allergens"])
-        self.assertIsNone(self.run_one(tags={"milk": tag([]), "oats": tag([])})["passed"][0]["allergens"])
+    def test_a_batch_may_not_bring_ingredients(self):
         with self.assertRaises(ValueError):
-            self.run_one(tags={"milk": "milk"})
+            v.check([{"recipes": [], "newIngredients": []}], CATALOGUE, {}, [], set())
+
+    def test_allergens_stay_null_and_the_list_is_a_draft(self):
+        tag = lambda contains, complete=True: {"contains": contains, "complete": complete}
+        passed = self.run_one(tags={"milk": tag(["milk"]), "oats": tag(["gluten-cereals"], False)})["passed"][0]
+        self.assertIsNone(passed["allergens"])
+        self.assertEqual(passed["allergensDraft"], ["gluten-cereals", "milk"])
+        self.assertEqual(passed["allergensDraftUnknownFrom"], ["oats"])
+        for bad in ({"milk": "milk"}, {"milk": tag(["mlik"])}, {"milk": tag(["dairy"])}):
+            with self.assertRaises(ValueError):
+                self.run_one(tags=bad)
+
+    def test_second_review_round(self):
+        chicken = [line("oats"), line("chicken-breast", 200)]
+        done = "Check that the chicken is cooked through, with no pink left."
+        for steps in (["Fry the chicken.", "Check the rice is cooked through."], ["Fry the chicken.", "Never wait until cooked through."],
+                      ["Cook the oats until cooked through, then add raw chicken.", "Serve it warm."]):
+            self.assertIn("food safety", self.reasons(dietTags=[], ingredients=chicken, steps=steps))
+        self.assertEqual(self.run_one(dietTags=[], ingredients=chicken, steps=["Fry the chicken well.", done])["failed"], [])
+        for word in ("pesto", "ghee", "noodles", "chopped nuts", "peanut sauce"):
+            self.assertIn("no matching ingredient", self.reasons(description="A bowl with %s on top." % word))
+        self.assertIn("shape", self.reasons(ingredients=[dict(line("oats"), prep="topped with peanut butter"), line("milk")]))
+        for text in ("Toast the cumin in a dry pan.", "Add a pinch of cream of tartar."):
+            self.assertEqual(self.run_one(steps=[text, "Simmer until thick."])["failed"], [])
+        self.assertEqual(self.run_one(title="Potato cakes", mealType="lunch")["failed"], [])
+
 
     def test_display_is_built_from_the_data(self):
         self.assertEqual(self.run_one()["passed"][0]["ingredients"][0]["original"], "100 g Oats")

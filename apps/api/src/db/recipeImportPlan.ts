@@ -7,7 +7,8 @@
  * Calories, macros and image links are dropped: they have no source on record.
  */
 import { provenanceProblems, seedCatalogue } from '../../../../packages/catalogue-search/src/index.js';
-import { markets } from '../../../../packages/markets/src/index.js';
+import { canonicalAllergens, toCanonical } from '../../../../packages/markets/src/index.js';
+import tagFile from './ingredientAllergens.json' with { type: 'json' };
 import { lineMap } from './catalogueExpansionPlan.js';
 
 export const RECIPE_LICENCE = 'NutriTale own, unreviewed';
@@ -48,30 +49,53 @@ const catalogueIds = new Map<string, string>(
 export const ingredientIdFor = (name: string): string | null =>
   catalogueIds.get(norm(name)) ?? lineMap.get(norm(name)) ?? null;
 
-/**
- * Every tag a recipe may carry: the market allergen ids plus the words the
- * legacy scanner used. The two sets differ ('dairy' and 'milk'), so a filter
- * must never read a missing tag as safe. No tag is converted here.
- */
-export const knownAllergens: readonly string[] = [
-  ...new Set<string>([
-    ...markets.flatMap((m) => m.allergenRule.allergens),
-    'dairy', 'eggs', 'fish', 'gluten', 'nuts', 'sesame', 'soy',
-  ]),
-];
+/** The one allergen list: the UK/EU 14 (packages/markets). */
+export const knownAllergens: readonly string[] = canonicalAllergens;
 
-/** Missing or empty becomes null (unknown). Anything not on the list is refused. */
-function allergenTags(recipe: LegacyRecipe): string[] | null {
-  const tags: unknown = recipe.allergens;
-  if (tags === undefined || tags === null) return null;
-  if (!Array.isArray(tags)) throw new Error(`${recipe.id}: allergens is not a list`);
-  const unknown = tags.filter((t) => !knownAllergens.includes(t));
-  if (unknown.length > 0) throw new Error(`${recipe.id}: unknown allergen ${unknown.join(', ')}`);
-  return tags.length > 0 ? (tags as string[]) : null;
+const ingredientTags: Record<string, { contains: string[]; complete: boolean }> = tagFile.tags;
+
+/**
+ * The legacy tags mapped to the canonical list, plus what the draft ingredient
+ * tags add. Unreviewed, so it never goes into `allergens`.
+ */
+function allergenDraft(recipe: LegacyRecipe, lines: readonly { name: string; ingredientId: string | null }[]) {
+  const legacy: unknown = recipe.allergens ?? [];
+  if (!Array.isArray(legacy)) throw new Error(`${recipe.id}: allergens is not a list`);
+  const found = new Set<string>(legacy.flatMap((word: string) => [...toCanonical(word)]));
+  // The legacy word 'nuts' covered peanuts too, which are their own group.
+  if (legacy.includes('nuts') && lines.some((l) => /peanut/i.test(l.name))) found.add('peanuts');
+  const unknownFrom: string[] = [];
+  for (const line of lines) {
+    const tag = line.ingredientId ? ingredientTags[line.ingredientId] : undefined;
+    tag?.contains.forEach((a) => found.add(a));
+    if (!tag?.complete) unknownFrom.push(line.ingredientId ?? line.name);
+  }
+  return { allergensDraft: [...found].sort(), allergensDraftUnknownFrom: [...new Set(unknownFrom)].sort() };
 }
 
+/** Fail the healthy-only rules (tools/recipe_validator.py): kept, not counted toward 500. */
+export const healthFlags: Readonly<Record<string, string>> = {
+  'amagwinya-fat-cakes': 'deep-fried',
+  'biltong-and-droewors-snack-board': 'processed-meat-centred',
+  'boerewors-breakfast-rolls': 'processed-meat-centred',
+  'bunny-chow-with-lamb-curry': 'takeaway-style dish',
+  'greek-yogurt-parfait': 'added sugar above the limit',
+  'koeksisters': 'deep-fried',
+  'pap-wors-and-chakalaka-plate': 'processed-meat-centred',
+  'vetkoek-with-curried-mince': 'deep-fried',
+};
+
+/** Hidden by the legacy app as unhealthy but passed by the script: the owner decides. */
+export const healthReviews: Readonly<Record<string, string>> = {
+  'malva-pudding': 'sugary dessert, hidden by the legacy app',
+  'melktert-milk-tart': 'sugary dessert, hidden by the legacy app',
+  'peppermint-crisp-tart': 'sugary dessert, hidden by the legacy app',
+};
+
 export function buildRecipeDocuments(recipes: readonly LegacyRecipe[], source: ImportSource) {
-  const documents = recipes.map((r) => ({
+  const documents = recipes.map((r) => {
+    const ingredients = r.ingredients.map((i, index) => ({ order: index + 1, ...i, ingredientId: ingredientIdFor(i.name) }));
+    return {
     id: r.id,
     title: r.title,
     description: r.description,
@@ -81,13 +105,12 @@ export function buildRecipeDocuments(recipes: readonly LegacyRecipe[], source: I
     cookTimeMinutes: r.cook_time,
     servings: r.servings,
     dietTags: r.diet_tags ?? [],
-    ingredients: r.ingredients.map((i, index) => ({
-      order: index + 1,
-      ...i,
-      ingredientId: ingredientIdFor(i.name),
-    })),
+    ingredients,
     steps: r.steps,
-    allergens: allergenTags(r),
+    allergens: null,
+    ...allergenDraft(r, ingredients),
+    healthFlag: healthFlags[r.id] ?? null,
+    healthReview: healthReviews[r.id] ?? null,
     // Internal record only; the app does not show it (CLAUDE.md, 17 Dec 2026).
     authorship: 'AI-written',
     sourceId: 'nutritale-own',
@@ -101,7 +124,8 @@ export function buildRecipeDocuments(recipes: readonly LegacyRecipe[], source: I
     verifiedAt: null,
     market: '*' as const,
     updatedAt: source.date,
-  }));
+    };
+  });
 
   const ids = new Set(documents.map((d) => d.id));
   if (ids.size !== documents.length) throw new Error('duplicate recipe ids');

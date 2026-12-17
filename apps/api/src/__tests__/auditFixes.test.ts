@@ -21,8 +21,9 @@ describe('allergen values', () => {
     expect(() => build('milk')).toThrow(/not a list/);
   });
 
-  it('knows both the market ids and the legacy words', () => {
-    expect(knownAllergens).toEqual(expect.arrayContaining(['milk', 'dairy', 'tree-nuts', 'nuts']));
+  it('stores only the canonical 14', () => {
+    expect(knownAllergens).toHaveLength(14);
+    expect(knownAllergens).not.toContain('dairy');
   });
 });
 

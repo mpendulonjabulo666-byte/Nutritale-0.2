@@ -141,16 +141,6 @@
     "sha256": "9b479e2f7cc32beb9e09f6ae1b8dd0f664001ca9b3d6ae2f8bfe32ffb43d5728",
     "quote": "tree nuts (such as almonds, hazelnuts, walnuts, brazil nuts, cashews, pecans, pistachios and macadamia nuts)"
    }
-  },
-  {
-   "allergen": "wheat",
-   "verified": false,
-   "citation": {
-    "url": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies",
-    "retrieved": "2026-12-17",
-    "sha256": "8a08a958bb35ceb23386c5af87a3d9348bcbab3c95fe52ab3ea81285487a0504",
-    "quote": "Congress passed the Food Allergen Labeling and Consumer Protection Act of 2004 (FALCPA). This law identified eight foods as major food allergens: milk, eggs, fish, Crustacean shellfish, tree nuts, pea"
-   }
   }
  ],
  "tags": {
@@ -190,15 +180,13 @@
   },
   "plain-flour": {
    "contains": [
-    "gluten-cereals",
-    "wheat"
+    "gluten-cereals"
    ],
    "complete": true
   },
   "self-raising-flour": {
    "contains": [
-    "gluten-cereals",
-    "wheat"
+    "gluten-cereals"
    ],
    "complete": true
   },
@@ -697,8 +685,7 @@
   "soy-sauce": {
    "contains": [
     "gluten-cereals",
-    "soybeans",
-    "wheat"
+    "soybeans"
    ],
    "complete": false
   },
@@ -850,8 +837,7 @@
   },
   "farro": {
    "contains": [
-    "gluten-cereals",
-    "wheat"
+    "gluten-cereals"
    ],
    "complete": true
   },
@@ -1072,6 +1058,62 @@
     "fish"
    ],
    "complete": false
+  },
+  "wholewheat-pasta": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": true
+  },
+  "couscous": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": true
+  },
+  "bulgur-wheat": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": true
+  },
+  "pearl-barley": {
+   "contains": [
+    "gluten-cereals"
+   ],
+   "complete": true
+  },
+  "apple": {
+   "contains": [],
+   "complete": true
+  },
+  "orange": {
+   "contains": [],
+   "complete": true
+  },
+  "beetroot": {
+   "contains": [],
+   "complete": true
+  },
+  "kale": {
+   "contains": [],
+   "complete": true
+  },
+  "leek": {
+   "contains": [],
+   "complete": true
+  },
+  "green-peas": {
+   "contains": [],
+   "complete": true
+  },
+  "peach": {
+   "contains": [],
+   "complete": true
+  },
+  "papaya": {
+   "contains": [],
+   "complete": true
   }
  }
 }
