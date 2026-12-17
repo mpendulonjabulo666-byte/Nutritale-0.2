@@ -3,6 +3,7 @@
  *
  *   python3 -I tools/legacy_recipes.py /path/to/nutritale/data > .agent-tmp/legacy.json
  *   npx tsx apps/api/scripts/db-import-recipes.ts .agent-tmp/legacy.json <legacy commit> <YYYY-MM-DD>
+ *   ... add --compare to count stored documents that differ (read only)
  *   ... add --write after the owner's yes
  *
  * MONGODB_DB must be exactly 'nutritale_test'. The connection string is never
@@ -12,23 +13,25 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { buildRecipeDocuments, recipeValidator } from '../src/db/recipeImportPlan.js';
 import { assertTestDatabase, TEST_DB } from '../src/db/testSetupPlan.js';
 
 const write = process.argv.includes('--write');
-const [file, commit, date] = process.argv.slice(2).filter((a) => a !== '--write');
+const compare = process.argv.includes('--compare');
+const [file, commit, date] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!file || !commit || !date) {
-  console.error('usage: db-import-recipes.ts <recipes.json> <legacy commit> <YYYY-MM-DD> [--write]');
+  console.error('usage: db-import-recipes.ts <recipes.json> <legacy commit> <YYYY-MM-DD> [--compare | --write]');
   process.exit(2);
 }
 
 const documents = buildRecipeDocuments(JSON.parse(readFileSync(file, 'utf8')), { commit, date });
 const lines = documents.flatMap((d) => d.ingredients);
-console.log(`MODE: ${write ? 'WRITE' : 'DRY RUN (no connection is made)'}`);
+console.log(`MODE: ${write ? 'WRITE' : compare ? 'DRY RUN, compare with Atlas (read only)' : 'DRY RUN (no connection is made)'}`);
 console.log(`Target: ${TEST_DB}.recipes, ${documents.length} documents, all verified: false`);
 console.log(`Allergens null (unknown): ${documents.filter((d) => d.allergens === null).length}`);
 console.log(`Ingredient lines: ${lines.length}, without a catalogue id: ${lines.filter((l) => !l.ingredientId).length}`);
-if (!write) {
+if (!write && !compare) {
   console.log('Nothing was written.');
   process.exit(0);
 }
@@ -48,7 +51,13 @@ try {
   client = new MongoClient(uri, { serverSelectionTimeoutMS: 15000 });
   await client.connect();
   const db = client.db(dbName);
-  if ((await db.listCollections({ name: 'recipes' }).toArray()).length > 0) {
+  if (compare) {
+    const stored = await db.collection('recipes').find({}, { projection: { _id: 0 } }).toArray();
+    const byId = new Map(stored.map((d) => [d.id, d]));
+    const different = documents.filter((d) => !isDeepStrictEqual({ ...byId.get(d.id) }, d));
+    console.log(`Stored ${stored.length}, built ${documents.length}, differing documents: ${different.length}`);
+    if (different.length > 0 || stored.length !== documents.length) process.exitCode = 1;
+  } else if ((await db.listCollections({ name: 'recipes' }).toArray()).length > 0) {
     console.error("Collection 'recipes' already exists. Nothing was written.");
     process.exitCode = 2;
   } else {

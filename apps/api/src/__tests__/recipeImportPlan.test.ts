@@ -40,6 +40,11 @@ describe('DB-4 recipe import plan', () => {
     expect(build().ingredients.map((i) => i.ingredientId)).toEqual(['coriander', null]);
   });
 
+  it('uses the DB-5 line map for listed line names', () => {
+    const ingredients = [{ ...recipe.ingredients[0]!, name: 'Onion, chopped' }];
+    expect(build({ ingredients }).ingredients[0]!.ingredientId).toBe('onion');
+  });
+
   it('drops nutrition numbers and image links', () => {
     const doc = build({ calories: 340, protein: 12, image_url: 'https://example.com/a.jpg' });
     expect(Object.keys(doc)).not.toEqual(expect.arrayContaining(['calories']));

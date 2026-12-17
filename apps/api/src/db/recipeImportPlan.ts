@@ -7,6 +7,7 @@
  * Calories, macros and image links are dropped: they have no source on record.
  */
 import { provenanceProblems, seedCatalogue } from '../../../../packages/catalogue-search/src/index.js';
+import { lineMap } from './catalogueExpansionPlan.js';
 
 export const RECIPE_LICENCE = 'NutriTale own, unreviewed';
 const LEGACY_REPO = 'mpendulonjabulo666-byte.github.io';
@@ -36,12 +37,15 @@ export interface ImportSource {
 
 const norm = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean).join(' ');
 
-/** Exact name or alias only. No guessing: anything else stays null. */
+/** Exact name or alias, or a listed line name (DB-5). Anything else stays null. */
 const catalogueIds = new Map<string, string>(
   seedCatalogue.flatMap((entry) =>
     [...Object.values(entry.names), ...entry.aliases.map((a) => a.term)].map((term) => [norm(term), entry.id] as const),
   ),
 );
+
+export const ingredientIdFor = (name: string): string | null =>
+  catalogueIds.get(norm(name)) ?? lineMap.get(norm(name)) ?? null;
 
 export function buildRecipeDocuments(recipes: readonly LegacyRecipe[], source: ImportSource) {
   const documents = recipes.map((r) => ({
@@ -57,7 +61,7 @@ export function buildRecipeDocuments(recipes: readonly LegacyRecipe[], source: I
     ingredients: r.ingredients.map((i, index) => ({
       order: index + 1,
       ...i,
-      ingredientId: catalogueIds.get(norm(i.name)) ?? null,
+      ingredientId: ingredientIdFor(i.name),
     })),
     steps: r.steps,
     allergens: r.allergens?.length ? r.allergens : null,
