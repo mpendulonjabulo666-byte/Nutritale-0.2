@@ -30,3 +30,7 @@ npm-debug.log*
 
 # Agent scout reports and browser screenshots (local only)
 .agent-reports/
+
+# Agent scratch files and local Python virtual environment
+.agent-tmp/
+.venv/
